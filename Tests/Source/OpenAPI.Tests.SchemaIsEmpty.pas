@@ -91,10 +91,6 @@ begin
   else if LHandle = TypeInfo(TArray<string>) then
     AProp.SetValue(ASchema, TValue.From<TArray<string>>(['a']))
 
-  // The raw JSON pass-through: through its setter, which takes ownership
-  else if AProp.Name = 'JSONObject' then
-    ASchema.SetJSONObject(TJSONObject.Create)
-
   else if AProp.PropertyType.IsInstance then
   begin
     LObj := AProp.GetValue(ASchema).AsObject;

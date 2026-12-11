@@ -20,9 +20,9 @@ uses
   Neon.Core.Types,
   Neon.Core.Persistence,
   Neon.Core.Persistence.JSON,
-  Neon.Core.Persistence.JSON.Schema,
   OpenAPI.Model.Classes,
   OpenAPI.Model.Schema,
+  OpenAPI.Neon.Schema,
   OpenAPI.Neon.Serializers;
 
 type
@@ -178,10 +178,10 @@ begin
       LParameter.Description := 'Nickname (nullable)';
       LParameter.Schema.Types := ['string', 'null'];
 
-      // Uses a JSON schema already existing as a TJSONObject
+      // A schema generated from a Delphi class (by Neon's JSON Schema generator)
       LParameter := LOperation.AddParameter('person', 'query');
       LParameter.Description := 'Person Entity';
-      LParameter.Schema.SetJSONObject(TNeonSchemaGenerator.ClassToJSONSchema(TPerson));
+      TOpenAPISchemaGenerator.FillFromClass(LParameter.Schema, TPerson, FDocument.Components);
 
       // Uses #ref
       LParameter := LOperation.AddParameter('order', 'query');

@@ -76,6 +76,7 @@
         <DCCReference Include="..\..\Source\OpenAPI.Core.Exceptions.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Upgrade.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.IO.pas"/>
+        <DCCReference Include="..\..\Source\OpenAPI.Neon.Schema.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Neon.Serializers.pas"/>
         <BuildConfiguration Include="Base">

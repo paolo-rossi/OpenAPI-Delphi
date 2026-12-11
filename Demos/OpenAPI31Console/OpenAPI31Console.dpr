@@ -33,6 +33,7 @@ uses
   OpenAPI.Core.Exceptions in '..\..\Source\OpenAPI.Core.Exceptions.pas',
   OpenAPI.Core.Upgrade in '..\..\Source\OpenAPI.Core.Upgrade.pas',
   OpenAPI.IO in '..\..\Source\OpenAPI.IO.pas',
+  OpenAPI.Neon.Schema in '..\..\Source\OpenAPI.Neon.Schema.pas',
   OpenAPI.Core.Interfaces in '..\..\Source\OpenAPI.Core.Interfaces.pas',
   OpenAPI.Neon.Serializers in '..\..\Source\OpenAPI.Neon.Serializers.pas';
 

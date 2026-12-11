@@ -112,6 +112,7 @@
         <DCCReference Include="..\..\Source\OpenAPI.Core.Exceptions.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Upgrade.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.IO.pas"/>
+        <DCCReference Include="..\..\Source\OpenAPI.Neon.Schema.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Any.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Schema.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Classes.pas"/>

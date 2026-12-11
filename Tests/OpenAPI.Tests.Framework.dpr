@@ -43,7 +43,8 @@ uses
   OpenAPI.Tests.DocumentIO in 'Source\OpenAPI.Tests.DocumentIO.pas',
   OpenAPI.Tests.SchemaIsEmpty in 'Source\OpenAPI.Tests.SchemaIsEmpty.pas',
   OpenAPI.Tests.TypeConsistency in 'Source\OpenAPI.Tests.TypeConsistency.pas',
-  OpenAPI.Tests.OAuthFlows in 'Source\OpenAPI.Tests.OAuthFlows.pas';
+  OpenAPI.Tests.OAuthFlows in 'Source\OpenAPI.Tests.OAuthFlows.pas',
+  OpenAPI.Tests.SchemaGenerator in 'Source\OpenAPI.Tests.SchemaGenerator.pas';
 
 var
   runner : ITestRunner;

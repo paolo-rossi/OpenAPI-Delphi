@@ -769,32 +769,27 @@ begin
   // there's no early-exit here: Reference is a normal NotEmpty member and serializes through
   // WriteMembers below via the registered TOpenAPIReferenceSerializer, together with everything else.
 
-  if Assigned(LSchema.JSONObject) then
-    Result := LSchema.JSONObject.Clone as TJSONObject
-  else
+  LType := TRttiUtils.Context.GetType(AValue.TypeInfo);
+  Result := TJSONObject.Create;
+  AContext.WriteMembers(LType, AValue.AsObject, Result);
+
+  // Type_/Types are [NeonIgnore]d (see their declarations), so 'type' is written
+  // explicitly here: as an array when Types is used, otherwise as a plain string.
+  if Length(LSchema.Types) > 0 then
   begin
-    LType := TRttiUtils.Context.GetType(AValue.TypeInfo);
-    Result := TJSONObject.Create;
-    AContext.WriteMembers(LType, AValue.AsObject, Result);
+    LTypeArray := TJSONArray.Create;
+    for LTypeName in LSchema.Types do
+      LTypeArray.Add(LTypeName);
+    (Result as TJSONObject).AddPair('type', LTypeArray);
+  end
+  else if not LSchema.Type_.IsNull then
+    (Result as TJSONObject).AddPair('type', LSchema.Type_.Value);
 
-    // Type_/Types are [NeonIgnore]d (see their declarations), so 'type' is written
-    // explicitly here: as an array when Types is used, otherwise as a plain string.
-    if Length(LSchema.Types) > 0 then
-    begin
-      LTypeArray := TJSONArray.Create;
-      for LTypeName in LSchema.Types do
-        LTypeArray.Add(LTypeName);
-      (Result as TJSONObject).AddPair('type', LTypeArray);
-    end
-    else if not LSchema.Type_.IsNull then
-      (Result as TJSONObject).AddPair('type', LSchema.Type_.Value);
-
-    // The unmodeled keywords, after the modeled ones. A key already written (a modeled keyword set in code and also
-    // added here) keeps the modeled value
-    for LPair in LSchema.AdditionalKeywords do
-      if (Result as TJSONObject).GetValue(LPair.JsonString.Value) = nil then
-        (Result as TJSONObject).AddPair(LPair.Clone as TJSONPair);
-  end;
+  // The unmodeled keywords, after the modeled ones. A key already written (a modeled keyword set in code and also
+  // added here) keeps the modeled value
+  for LPair in LSchema.AdditionalKeywords do
+    if (Result as TJSONObject).GetValue(LPair.JsonString.Value) = nil then
+      (Result as TJSONObject).AddPair(LPair.Clone as TJSONPair);
 
   if not LKeep then
     case ANeonObject.NeonInclude.Value of

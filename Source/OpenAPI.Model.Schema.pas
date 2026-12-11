@@ -18,8 +18,6 @@ uses
   Neon.Core.Types,
   Neon.Core.Attributes,
   Neon.Core.Nullables,
-  Neon.Core.Persistence,
-  Neon.Core.Persistence.JSON.Schema,
 
   OpenAPI.Model.Any,
   OpenAPI.Model.Base,
@@ -151,9 +149,6 @@ type
   /// </summary>
   TOpenAPISchema = class(TOpenAPIModelReference)
   private
-    FNeonConfig: INeonConfiguration;
-    FJSONObject: TJSONObject;
-    FJSONOwned: Boolean;
     FExplicit: Boolean;
   private
     FFormat: NullString;
@@ -200,15 +195,12 @@ type
     FXml: TOpenAPIXML;
     FAdditionalKeywords: TJSONObject;
 
-    function GetNeonConfig: INeonConfiguration;
     function GetAdditionalPropertiesAllowed: NullBoolean;
     procedure SetAdditionalPropertiesAllowed(const AValue: NullBoolean);
   public
     constructor Create;
     destructor Destroy; override;
   public
-    function WithNeonConfig(AConfig: INeonConfiguration): TOpenAPISchema;
-
     function AddProperty(const AKeyName: string): TOpenAPISchema;
     function AddEnum(const AValue: TValue): TOpenAPIAny;
     function AddPrefixItem: TOpenAPISchema;
@@ -221,16 +213,8 @@ type
     /// </summary>
     function AddXml: TOpenAPIXML;
 
-    procedure SetJSONObject(AJSON: TJSONObject; AOwned: Boolean = True);
-
-    procedure SetJSONFromType(AType: TRttiType);
-    procedure SetJSONFromClass(AClass: TClass);
-
     procedure SetSchemaReference(const AReference: string);
     function IsEmpty: Boolean;
-
-    [NeonIgnore]
-    property JSONObject: TJSONObject read FJSONObject write FJSONObject;
 
     /// <summary>
     ///   Marks the schema as present even when it has no keywords, so that a member schema
@@ -616,9 +600,6 @@ begin
   FExternalDocs.Free;
   FXml.Free;
 
-  if FJSONOwned then
-    FJSONObject.Free;
-
   inherited;
 end;
 
@@ -645,16 +626,9 @@ begin
   FAdditionalProperties.BooleanSchema := AValue;
 end;
 
-function TOpenAPISchema.GetNeonConfig: INeonConfiguration;
-begin
-  if not Assigned(FNeonConfig) then
-    FNeonConfig := TNeonConfiguration.Camel;
-  Result := FNeonConfig;
-end;
-
 function TOpenAPISchema.IsEmpty: Boolean;
 begin
-  Result := not Assigned(FJSONObject) and not IsReference and
+  Result := not IsReference and
     FType_.IsNull and (Length(FTypes) = 0) and FTitle.IsNull and FFormat.IsNull and FDescription.IsNull and
     FMaximum.IsNull and FExclusiveMaximum.IsNull and FMinimum.IsNull and FExclusiveMinimum.IsNull and
     FMaxLength.IsNull and FMinLength.IsNull and FPattern.IsNull and FMultipleOf.IsNull and
@@ -668,15 +642,6 @@ begin
     FConst_.IsEmpty and FDefault_.IsEmpty and FEnum.IsEmpty and FExamples.IsEmpty and
     (FDiscriminator.Mapping.Count = 0) and FDiscriminator.PropertyName.IsNull and not Assigned(FExternalDocs) and
     not Assigned(FXml) and (FAdditionalKeywords.Count = 0) and (Extensions.Values.Count = 0);
-end;
-
-procedure TOpenAPISchema.SetJSONObject(AJSON: TJSONObject; AOwned: Boolean);
-begin
-  if Assigned(FJSONObject) and FJSONOwned then
-    FJSONObject.Free;
-
-  FJSONObject := AJSON;
-  FJSONOwned := AOwned;
 end;
 
 function TOpenAPISchema.AddXml: TOpenAPIXML;
@@ -695,25 +660,9 @@ begin
   FExternalDocs.Description := ADescription;
 end;
 
-procedure TOpenAPISchema.SetJSONFromClass(AClass: TClass);
-begin
-  SetJSONObject(TNeonSchemaGenerator.ClassToJSONSchema(AClass, TNeonSchemaConfiguration.Wrap(GetNeonConfig)));
-end;
-
-procedure TOpenAPISchema.SetJSONFromType(AType: TRttiType);
-begin
-  SetJSONObject(TNeonSchemaGenerator.TypeToJSONSchema(AType, TNeonSchemaConfiguration.Wrap(GetNeonConfig)));
-end;
-
 procedure TOpenAPISchema.SetSchemaReference(const AReference: string);
 begin
   FReference.SetReference(AReference, TOpenAPIReferenceTarget.Schemas);
-end;
-
-function TOpenAPISchema.WithNeonConfig(AConfig: INeonConfiguration): TOpenAPISchema;
-begin
-  FNeonConfig := AConfig;
-  Result := Self;
 end;
 
 end.
