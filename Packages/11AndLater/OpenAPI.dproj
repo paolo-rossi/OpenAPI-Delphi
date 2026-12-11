@@ -102,6 +102,7 @@
         <DCCReference Include="Neon.dcp"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Exceptions.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Upgrade.pas"/>
+        <DCCReference Include="..\..\Source\OpenAPI.IO.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Any.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Base.pas"/>

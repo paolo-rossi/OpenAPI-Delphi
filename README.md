@@ -24,6 +24,27 @@
 - Callbacks and Links, with their runtime expressions kept as written
 - OpenAPI 3.0 documents are upgraded to 3.1 when they're loaded (`nullable`, boolean `exclusiveMaximum`/`exclusiveMinimum`, schema `example`)
 
+## Loading and saving
+
+```pascal
+uses
+  OpenAPI.Model.Classes, OpenAPI.IO, OpenAPI.Core.Exceptions;
+
+var
+  LDocument: TOpenAPIDocument;
+begin
+  LDocument := TOpenAPIIO.FromFile('petstore.json');  // or TOpenAPIIO.FromJSON(AText)
+  try
+    LDocument.Info.Title := 'Pet Store';
+    TOpenAPIIO.SaveToFile(LDocument, 'petstore-new.json');  // or ToJSONString / ToJSON
+  finally
+    LDocument.Free;
+  end;
+end;
+```
+
+Loading raises `EOpenAPILoadException` when the document has errors (its `Errors` lists them, and the rest is loaded anyway); use `TOpenAPIIO.TryLoadFromJSON` to get the errors without an exception. OpenAPI 3.0 documents are upgraded to 3.1 on load. The Neon calls (`TNeon.JSONToObject` / `TNeon.ObjectToJSON` with `TOpenAPISerializer.GetNeonConfig`) keep working.
+
 ## Breaking changes
 
 The latest changes break some code written for earlier versions, and change some of the JSON that is read and written:

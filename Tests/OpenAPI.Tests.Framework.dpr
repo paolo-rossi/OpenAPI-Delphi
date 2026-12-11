@@ -39,7 +39,8 @@ uses
   OpenAPI.Tests.BooleanSchema in 'Source\OpenAPI.Tests.BooleanSchema.pas',
   OpenAPI.Tests.SchemaKeywords in 'Source\OpenAPI.Tests.SchemaKeywords.pas',
   OpenAPI.Tests.CallbacksLinks in 'Source\OpenAPI.Tests.CallbacksLinks.pas',
-  OpenAPI.Tests.Upgrade in 'Source\OpenAPI.Tests.Upgrade.pas';
+  OpenAPI.Tests.Upgrade in 'Source\OpenAPI.Tests.Upgrade.pas',
+  OpenAPI.Tests.DocumentIO in 'Source\OpenAPI.Tests.DocumentIO.pas';
 
 var
   runner : ITestRunner;

@@ -29,6 +29,11 @@ uses
 
 type
   TOpenAPISerializer = class
+  public
+    /// <summary>
+    ///   A new Neon configuration for OpenAPI documents: camelCase members, pretty print and every OpenAPI serializer
+    ///   (see RegisterOpenAPISerializers). Each call returns a new instance, which the caller can change
+    /// </summary>
     class function GetNeonConfig: INeonConfiguration; static;
   end;
 
@@ -507,30 +512,8 @@ end;
 class function TOpenAPISerializer.GetNeonConfig: INeonConfiguration;
 begin
   Result := TNeonConfiguration.Create;
-
-  Result.SetMemberCase(TNeonCase.CamelCase)
-    .SetPrettyPrint(True)
-    .GetSerializers
-      //Neon Serializers
-      .RegisterSerializer(TJSONValueSerializer)
-      //Neon Serializers
-      .RegisterSerializer(TNullableStringSerializer)
-      .RegisterSerializer(TNullableBooleanSerializer)
-      .RegisterSerializer(TNullableIntegerSerializer)
-      .RegisterSerializer(TNullableInt64Serializer)
-      .RegisterSerializer(TNullableDoubleSerializer)
-      .RegisterSerializer(TNullableTDateTimeSerializer)
-      // OpenAPI Models
-      .RegisterSerializer(TOpenAPIReferenceSerializer)
-      .RegisterSerializer(TOpenAPIModelReferenceSerializer)
-      .RegisterSerializer(TOpenAPISecurityRequirementsSerializer)
-      .RegisterSerializer(TOpenAPISchemaSerializer)
-      .RegisterSerializer(TOpenAPIAnySerializer)
-      .RegisterSerializer(TOpenAPIPathItemSerializer)
-      .RegisterSerializer(TOpenAPICallbackSerializer)
-      .RegisterSerializer(TOpenAPIDocumentSerializer)
-      .RegisterSerializer(TOpenAPIExtensionsSerializer)
-  ;
+  Result.SetMemberCase(TNeonCase.CamelCase).SetPrettyPrint(True);
+  RegisterOpenAPISerializers(Result.GetSerializers);
 end;
 
 { TOpenAPIAnySerializer }
