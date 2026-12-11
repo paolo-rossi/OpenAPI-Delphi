@@ -51,7 +51,6 @@ contains
   OpenAPI.Core.Validator in '..\..\Source\OpenAPI.Core.Validator.pas',
   OpenAPI.IO in '..\..\Source\OpenAPI.IO.pas',
   OpenAPI.Neon.Schema in '..\..\Source\OpenAPI.Neon.Schema.pas',
-  OpenAPI.Core.Interfaces in '..\..\Source\OpenAPI.Core.Interfaces.pas',
   OpenAPI.Model.Any in '..\..\Source\OpenAPI.Model.Any.pas',
   OpenAPI.Model.Base in '..\..\Source\OpenAPI.Model.Base.pas',
   OpenAPI.Model.Classes in '..\..\Source\OpenAPI.Model.Classes.pas',

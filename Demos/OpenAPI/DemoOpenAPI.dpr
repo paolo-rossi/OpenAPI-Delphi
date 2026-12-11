@@ -12,7 +12,6 @@ program DemoOpenAPI;
 uses
   Vcl.Forms,
   Demo.Form.Main in 'Demo.Form.Main.pas' {frmMain},
-  OpenAPI.Core.Interfaces in '..\..\Source\OpenAPI.Core.Interfaces.pas',
   OpenAPI.Core.Exceptions in '..\..\Source\OpenAPI.Core.Exceptions.pas',
   OpenAPI.Core.Upgrade in '..\..\Source\OpenAPI.Core.Upgrade.pas',
   OpenAPI.Core.Walker in '..\..\Source\OpenAPI.Core.Walker.pas',

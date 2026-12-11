@@ -12,97 +12,114 @@ unit OpenAPI.Model.JsonPointer;
 interface
 
 uses
-  System.SysUtils, System.Classes, System.Generics.Collections, System.NetEncoding;
+  System.SysUtils;
 
 type
   /// <summary>
-  /// JSON pointer expression
+  ///   A JSON Pointer (RFC 6901) in its plain form, e.g. "/pets/0/name", as used in runtime expressions
+  ///   ("$request.body#/url"). The URI fragment form of a "$ref" ("#/paths/~1pets%7Bid%7D") is percent-encoded
+  ///   as well: decode it first (TOpenAPIResolver.NormalizeReference)
   /// </summary>
   TJSONPointer = class
   private
     FTokens: TArray<string>;
   public
     /// <summary>
-    /// Initializes the <see cref="TJSONPointer"/> class.
+    ///   Parses a pointer: "" is the whole document, otherwise it starts with "/". Raises EOpenAPIException if it
+    ///   doesn't
     /// </summary>
-    /// <param name="APointer">Pointer as string.</param>
-    constructor Create(APointer: string); overload;
-    constructor Create(ATokens: TArray<string>); overload;
+    constructor Create(const APointer: string); overload;
 
     /// <summary>
-    /// Decode the string.
+    ///   A pointer to the reference tokens given (unescaped: "a/b" is one token)
     /// </summary>
-    function Decode(const AToken: string): string;
+    constructor Create(const ATokens: TArray<string>); overload;
 
     /// <summary>
-    /// Gets the parent pointer.
+    ///   Unescapes a reference token: "~1" is "/", "~0" is "~"
     /// </summary>
-    function ParentPointer: TJsonPointer;
+    class function Decode(const AToken: string): string; static;
 
     /// <summary>
-    /// Gets the string representation of this JSON pointer.
+    ///   Escapes a reference token: "~" is "~0", "/" is "~1"
+    /// </summary>
+    class function Encode(const AToken: string): string; static;
+
+    /// <summary>
+    ///   A new pointer to the parent, owned by the caller. Nil for the whole document
+    /// </summary>
+    function ParentPointer: TJSONPointer;
+
+    /// <summary>
+    ///   The pointer as text, tokens escaped: "" for the whole document
     /// </summary>
     function ToString: string; override;
 
     /// <summary>
-    /// Tokens.
+    ///   The reference tokens, unescaped
     /// </summary>
     property Tokens: TArray<string> read FTokens;
   end;
 
 implementation
 
+uses
+  OpenAPI.Core.Exceptions;
+
 { TJSONPointer }
 
-constructor TJSONPointer.Create(APointer: string);
+constructor TJSONPointer.Create(const APointer: string);
 var
-  LArr: TArray<string>;
+  LParts: TArray<string>;
   LIndex: Integer;
 begin
-  LArr := APointer.Split(['/']);
+  inherited Create;
+  if APointer.IsEmpty then
+    Exit;
 
-  FTokens := [];
-  for LIndex := Low(LArr) to High(LArr) do
-  begin
-    if LIndex = Low(LArr) then
-      Continue;
-    FTokens := FTokens + [LArr[LIndex]];
-  end;
+  if not APointer.StartsWith('/') then
+    raise EOpenAPIException.CreateFmt('Invalid JSON Pointer "%s": it must be empty or start with "/"', [APointer]);
 
-  for LIndex := Low(FTokens) to High(FTokens) do
-    FTokens[LIndex] := Decode(FTokens[LIndex]);
+  // "/a/b" splits into "", "a", "b": the first part is before the first "/"
+  LParts := APointer.Split(['/']);
+  SetLength(FTokens, Length(LParts) - 1);
+  for LIndex := 1 to High(LParts) do
+    FTokens[LIndex - 1] := Decode(LParts[LIndex]);
 end;
 
-constructor TJSONPointer.Create(ATokens: TArray<string>);
+constructor TJSONPointer.Create(const ATokens: TArray<string>);
 begin
-  FTokens := ATokens;
+  inherited Create;
+  FTokens := Copy(ATokens);
 end;
 
-function TJSONPointer.Decode(const AToken: string): string;
+class function TJSONPointer.Decode(const AToken: string): string;
 begin
-  Result := TNetEncoding.URL.Decode(AToken).Replace('~1', '/').Replace('~0', '~');
+  // "~1" first: "~01" is the token "~1", not "/"
+  Result := AToken.Replace('~1', '/').Replace('~0', '~');
 end;
 
-function TJSONPointer.ParentPointer: TJsonPointer;
-var
-  LParent: TArray<string>;
-  LIndex: Integer;
+class function TJSONPointer.Encode(const AToken: string): string;
+begin
+  // "~" first, so the "~" of "~1" isn't escaped again
+  Result := AToken.Replace('~', '~0').Replace('/', '~1');
+end;
+
+function TJSONPointer.ParentPointer: TJSONPointer;
 begin
   if Length(FTokens) = 0 then
-    Result := nil
-  else
-  begin
-    for LIndex := Low(FTokens) to High(FTokens) - 1 do
-      LParent := LParent + [FTokens[LIndex]];
+    Exit(nil);
 
-    Result := TJSONPointer.Create(LParent);
-  end;
+  Result := TJSONPointer.Create(Copy(FTokens, 0, Length(FTokens) - 1));
 end;
 
 function TJSONPointer.ToString: string;
+var
+  LToken: string;
 begin
-  Result := '/' + string.join('/', FTokens);
+  Result := '';
+  for LToken in FTokens do
+    Result := Result + '/' + Encode(LToken);
 end;
 
 end.
-

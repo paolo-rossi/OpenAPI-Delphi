@@ -105,40 +105,6 @@ type
     property Url: string read FUrl write FUrl;
   end;
 
-
-  TOpenAPISchemaBase = class
-  protected
-    FType_: NullString;
-    FTitle: NullString;
-    FDescription: NullString;
-    FFormat: NullString;
-  public
-    /// <summary>
-    /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
-    /// While relying on JSON Schema's defined formats,
-    /// the OAS offers a few additional predefined formats.
-    /// </summary>
-    property Format: NullString read FFormat write FFormat;
-
-    /// <summary>
-    /// Follow JSON Schema definition. Short text providing information about the data.
-    /// </summary>
-    property Title: NullString read FTitle write FTitle;
-
-    /// <summary>
-    /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
-    /// Value MUST be a string. Multiple types via an array are not supported.
-    /// </summary>
-    [NeonProperty('type')]
-    property Type_: NullString read FType_ write FType_;
-
-    /// <summary>
-    /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
-    /// CommonMark syntax MAY be used for rich text representation.
-    /// </summary>
-    property Description: NullString read FDescription write FDescription;
-  end;
-
   TOpenAPISchemas = class(TOpenAPIModelList<TOpenAPISchema>);
   TOpenAPISchemaMap = class(TOpenAPIModelMap<TOpenAPISchema>);
 

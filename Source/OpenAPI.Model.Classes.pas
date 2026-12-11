@@ -22,7 +22,6 @@ uses
   Neon.Core.Persistence,
 
   OpenAPI.Core.Exceptions,
-  OpenAPI.Core.Interfaces,
   OpenAPI.Model.Base,
   OpenAPI.Model.Any,
   OpenAPI.Model.Schema,

@@ -45,7 +45,8 @@ uses
   OpenAPI.Tests.TypeConsistency in 'Source\OpenAPI.Tests.TypeConsistency.pas',
   OpenAPI.Tests.OAuthFlows in 'Source\OpenAPI.Tests.OAuthFlows.pas',
   OpenAPI.Tests.SchemaGenerator in 'Source\OpenAPI.Tests.SchemaGenerator.pas',
-  OpenAPI.Tests.Validation in 'Source\OpenAPI.Tests.Validation.pas';
+  OpenAPI.Tests.Validation in 'Source\OpenAPI.Tests.Validation.pas',
+  OpenAPI.Tests.Expressions in 'Source\OpenAPI.Tests.Expressions.pas';
 
 var
   runner : ITestRunner;

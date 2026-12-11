@@ -21,7 +21,7 @@
 - Use 1-line code (using the [Neon](https://github.com/paolo-rossi/delphi-neon) library) to transform from and to JSON documents
 - Boolean schemas (`true`/`false`) in any schema position, e.g. `"additionalProperties": false`
 - Schema keywords the model doesn't cover (`$defs`, `$id`, `if`/`then`/`else`, `unevaluatedProperties`...) are kept when a document is loaded and written back when it's saved
-- Callbacks and Links, with their runtime expressions kept as written
+- Callbacks and Links, with their runtime expressions kept as written; `TRuntimeExpression.Build` (unit `OpenAPI.Model.Expressions`) parses them
 - OpenAPI 3.0 documents are upgraded to 3.1 when they're loaded (`nullable`, boolean `exclusiveMaximum`/`exclusiveMinimum`, schema `example`)
 
 ## Loading and saving
@@ -95,6 +95,8 @@ The latest changes break some code written for earlier versions, and change some
 - The Delphi 10.2, 10.3 and 10.4 packages are removed: the library is tested with Delphi 11, 12 and 13, and the package is `Packages/11AndLater`
 - `TOpenAPISchema.SetJSONFromClass`, `SetJSONFromType`, `WithNeonConfig` and `SetJSONObject` are removed: generate schemas from Delphi types with `TOpenAPISchemaGenerator` (unit `OpenAPI.Neon.Schema`), which fills the schema model instead of holding raw JSON
 - `TOpenAPIModel.CheckModel` (never implemented: it always returned True) is removed: use `TOpenAPIValidator`
+- Unused types are removed: the unit `OpenAPI.Core.Interfaces`, `TAny`, `TPrimitive`, `IOpenApiElement`/`IOpenApiAny`/`IOpenApiPrimitive`, `TOpenAPIAnyValue<T>`, `TOpenAPIInteger`/`TOpenAPIBoolean`/`TOpenAPIString`, `TOpenAPIAnyValue`, `TOpenAPIAnyValues`, `TOpenAPISchemaBase` and the deprecated `TOpenAPIExtension`
+- The runtime expression classes (`OpenAPI.Model.Expressions`) are rewritten: they now work, and a few signatures changed
 - `TOpenAPIDiscriminator.Mapping` and `TOpenAPIOAuthFlow.Scopes` are now `TOpenAPIMap<string, string>`, and `TOpenAPISecurityRequirement` descends from it. These are still `TDictionary`s, but keep the document order (seen through a `TDictionary` variable, they enumerate in hash order). Only assigning your own `TDictionary` to these properties no longer compiles
 - Whole numbers in `NullDouble` members (`maximum`, `minimum`, `multipleOf`...) are written as `10`, no longer as `10.0`
 - An OpenAPI 3.0 document is upgraded to 3.1 on load, so saving it writes a 3.1 document

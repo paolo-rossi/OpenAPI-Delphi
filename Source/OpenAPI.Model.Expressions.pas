@@ -12,25 +12,32 @@ unit OpenAPI.Model.Expressions;
 interface
 
 uses
-  System.SysUtils, System.Classes, System.Generics.Collections, System.RegularExpressions,
-  OpenAPI.Model.JsonPointer,
-  OpenAPI.Model.Reference;
+  System.SysUtils, System.Generics.Collections,
+
+  OpenAPI.Model.JsonPointer;
 
 type
   /// <summary>
-  /// Base class for the Open API runtime expression.
+  ///   An OpenAPI runtime expression, as used by callback keys and link parameters: "$url", "$method",
+  ///   "$statusCode", "$request.&lt;source&gt;" or "$response.&lt;source&gt;", where the source is "header.&lt;token&gt;",
+  ///   "query.&lt;name&gt;", "path.&lt;name&gt;" or "body" with an optional JSON Pointer ("body#/user/id"). A string
+  ///   that doesn't start with "$" is a template with expressions in braces ("{$request.body#/url}/data")
   /// </summary>
   TRuntimeExpression = class abstract
   public const
     PREFIX = '$';
   protected
-    FExpression: string;
     function GetExpression: string; virtual; abstract;
   public
+    /// <summary>
+    ///   Parses AExpression. The caller owns the result. Raises EOpenAPIException when the expression is malformed
+    /// </summary>
     class function Build(const AExpression: string): TRuntimeExpression; virtual;
 
+    /// <summary>
+    ///   The expression as text: Build(Expression) gives an equal expression
+    /// </summary>
     function ToString: string; override;
-    procedure FromString(const AValue: string);
 
     property Expression: string read GetExpression;
   end;
@@ -41,290 +48,227 @@ type
   TRuntimeExpressionMap = class(TObjectDictionary<string, TRuntimeExpression>)
   end;
 
-
   /// <summary>
-  /// String literal with embedded expressions
+  ///   A string with runtime expressions in braces, e.g. the callback key "{$request.body#/callbackUrl}/data". The
+  ///   text outside the braces is kept as it is
   /// </summary>
   TCompositeExpression = class(TRuntimeExpression)
-  private const
-    REGEX_PATTERN = '@"{(?<exp>\$[^}]*)"';
   private
     FTemplate: string;
-    FExpressionPattern: TRegEx;
-    FContainedExpressions: TObjectList<TRuntimeExpression>;
+    FContainedExpressions: TRuntimeExpressions;
   protected
     function GetExpression: string; override;
   public
     /// <summary>
-    /// Create a composite expression from a string literal with an embedded expression
+    ///   Parses the expressions in braces of ATemplate. Raises EOpenAPIException when one of them is malformed
     /// </summary>
-    /// <param name="AExpression"></param>
-    constructor Create(const AExpression: string);
+    constructor Create(const ATemplate: string);
+
     destructor Destroy; override;
 
     /// <summary>
-    /// Expressions embedded into string literal
+    ///   The expressions in braces, in order (owned)
     /// </summary>
-    property ContainedExpressions: TObjectList<TRuntimeExpression> read FContainedExpressions write FContainedExpressions;
+    property ContainedExpressions: TRuntimeExpressions read FContainedExpressions;
   end;
 
   /// <summary>
-  /// Source expression.
+  ///   Where a "$request." or "$response." expression reads from: a header, a query or path parameter, or the body
   /// </summary>
-  TSourceExpression = class(TRuntimeExpression)
+  TSourceExpression = class abstract(TRuntimeExpression)
   protected
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
     FValue: string;
+  public
+    constructor Create(const AValue: string);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="TSourceExpression"/> class.
+    ///   Parses a source ("header.X-Rate", "query.id", "path.id", "body", "body#/id"). The caller owns the result.
+    ///   Raises EOpenAPIException when it's malformed
     /// </summary>
-    /// <param name="AValue">The value string.</param>
-    constructor Create(const AValue: string);
-  public
-    /// <summary>
-    /// Build the source expression from input string.
-    /// </summary>
-    /// <param name="AExpression">The source expression.</param>
-    /// <returns>The built source expression.</returns>
     class function Build(const AExpression: string): TSourceExpression; reintroduce;
   end;
 
-  /// <summary>
-  /// URL expression.
-  /// </summary>
   TURLExpression = class sealed(TRuntimeExpression)
-  public
-    /// <summary>
-    /// $url string.
-    /// </summary>
-    const URL = '$url';
-  public
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
+  public const
+    URL = '$url';
+  protected
     function GetExpression: string; override;
   end;
 
-  /// <summary>
-  /// Method expression.
-  /// </summary>
   TMethodExpression = class sealed(TRuntimeExpression)
-  public
-    /// <summary>
-    /// $method. string
-    /// </summary>
-    const METHOD = '$method';
-  public
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
+  public const
+    METHOD = '$method';
+  protected
     function GetExpression: string; override;
   end;
 
-  /// <summary>
-  /// StatusCode expression.
-  /// </summary>
   TStatusCodeExpression = class sealed(TRuntimeExpression)
-  public
-    /// <summary>
-    /// $statusCode. string
-    /// </summary>
-    const STATUSCODE = '$statusCode';
-  public
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
+  public const
+    STATUSCODE = '$statusCode';
+  protected
     function GetExpression: string; override;
   end;
 
   /// <summary>
-  /// Request expression.
+  ///   "$request." followed by a source
   /// </summary>
   TRequestExpression = class sealed(TRuntimeExpression)
-  public
-    /// <summary>
-    /// $request. string
-    /// </summary>
-    const REQUEST = '$request.';
+  public const
+    REQUEST = '$request.';
   private
     FSource: TSourceExpression;
-    function GetSource: TSourceExpression;
+  protected
+    function GetExpression: string; override;
   public
     /// <summary>
-    /// Initializes a new instance of the <see cref="TRequestExpression"/> class.
+    ///   Takes ownership of ASource (not nil)
     /// </summary>
-    /// <param name="ASource">The source of the request.</param>
     constructor Create(ASource: TSourceExpression);
 
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
-    function GetExpression: string; override;
+    destructor Destroy; override;
 
-    /// <summary>
-    /// The <see cref="TSourceExpression"/> expression.
-    /// </summary>
-    property Source: TSourceExpression read GetSource;
-  end;
-
-  TResponseExpression = class(TRuntimeExpression)
-    /// <summary>
-    /// $response. string
-    /// </summary>
-    public const RESPONSE = '$response.';
-  private
-    FSource: TSourceExpression;
-  public
-    /// <summary>
-    /// Create a new instance of the <see cref="TResponseExpression"/> class.
-    /// </summary>
-    /// <param name="ASource">The source of the response.</param>
-    constructor Create(ASource: TSourceExpression);
-
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
-    function GetExpression: string; override;
-    //public override string Expression => Response + Source.Expression;
-
-    /// <summary>
-    /// The <see cref="TSourceExpression"/> expression.
-    /// </summary>
     property Source: TSourceExpression read FSource;
   end;
 
   /// <summary>
-  /// Body expression.
+  ///   "$response." followed by a source
   /// </summary>
-  TBodyExpression = class sealed(TSourceExpression)
-  public
-    /// <summary>
-    /// body string
-    /// </summary>
-    const BODY = 'body';
-
-    /// <summary>
-    /// Prefix for a pointer
-    /// </summary>
-    const POINTER_PREFIX = '#';
+  TResponseExpression = class sealed(TRuntimeExpression)
+  public const
+    RESPONSE = '$response.';
   private
-    function GetFragment: string;
+    FSource: TSourceExpression;
   protected
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
     function GetExpression: string; override;
   public
     /// <summary>
-    /// Initializes a new instance of the <see cref="TBodyExpression"/> class.
+    ///   Takes ownership of ASource (not nil)
     /// </summary>
-    /// <param name="APointer">a JSON Pointer [RFC 6901](https://tools.ietf.org/html/rfc6901).</param>
-    constructor Create(APointer: TJsonPointer);
+    constructor Create(ASource: TSourceExpression);
 
-    /// <summary>
-    /// Gets the fragment string.
-    /// </summary>
-    property Fragment: string read GetFragment;
+    destructor Destroy; override;
+
+    property Source: TSourceExpression read FSource;
   end;
 
   /// <summary>
-  /// Header expression, The token identifier in header is case-insensitive.
+  ///   "body", the whole body, or "body#" followed by a JSON Pointer into it ("body#/user/id")
   /// </summary>
-  THeaderExpression = class(TSourceExpression)
-    /// <summary>
-    /// header. string
-    /// </summary>
-    public const HEADER = 'header.';
+  TBodyExpression = class sealed(TSourceExpression)
+  public const
+    BODY = 'body';
+    POINTER_PREFIX = '#';
   private
-    function GetToken: string;
+    FHasPointer: Boolean;
   protected
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
     function GetExpression: string; override;
   public
     /// <summary>
-    /// Initializes a new instance of the <see cref="THeaderExpression"/> class.
+    ///   The whole body ("body")
     /// </summary>
-    /// <param name="AToken">The token string, it's case-insensitive.</param>
+    constructor Create; overload;
+
+    /// <summary>
+    ///   The part of the body APointer points to ("body#/user/id"). APointer is copied, not owned
+    /// </summary>
+    constructor Create(APointer: TJSONPointer); overload;
+
+    /// <summary>
+    ///   True when the expression has a "#" and a JSON Pointer
+    /// </summary>
+    property HasPointer: Boolean read FHasPointer;
+
+    /// <summary>
+    ///   The JSON Pointer as text ("/user/id"), empty without one
+    /// </summary>
+    property Fragment: string read FValue;
+  end;
+
+  /// <summary>
+  ///   "header." followed by a header name (an HTTP token, case-insensitive)
+  /// </summary>
+  THeaderExpression = class sealed(TSourceExpression)
+  public const
+    HEADER = 'header.';
+  protected
+    function GetExpression: string; override;
+  public
+    /// <summary>
+    ///   Raises EOpenAPIException when AToken isn't a valid HTTP token
+    /// </summary>
     constructor Create(const AToken: string);
-    {
-        if (string.IsNullOrWhiteSpace(token))
-            throw Error.ArgumentNullOrWhiteSpace(nameof(token));
-    }
 
-    /// <summary>
-    /// Gets the expression string.
-    /// </summary>
-    //public override string Expression
-        {
-            return Header + Value;
-        }
+    property Token: string read FValue;
+  end;
 
+  /// <summary>
+  ///   "query." followed by the name of a query parameter
+  /// </summary>
+  TQueryExpression = class sealed(TSourceExpression)
+  public const
+    QUERY = 'query.';
+  protected
+    function GetExpression: string; override;
+  public
     /// <summary>
-    /// Gets the token string.
+    ///   Raises EOpenAPIException when AName is empty
     /// </summary>
-    property Token: string read GetToken;
-        {
-            return Value;
-        }
+    constructor Create(const AName: string);
+
+    property Name: string read FValue;
+  end;
+
+  /// <summary>
+  ///   "path." followed by the name of a path parameter
+  /// </summary>
+  TPathExpression = class sealed(TSourceExpression)
+  public const
+    PATH = 'path.';
+  protected
+    function GetExpression: string; override;
+  public
+    /// <summary>
+    ///   Raises EOpenAPIException when AName is empty
+    /// </summary>
+    constructor Create(const AName: string);
+
+    property Name: string read FValue;
   end;
 
 implementation
 
 uses
+  System.RegularExpressions,
+
   OpenAPI.Core.Exceptions;
 
 { TRuntimeExpression }
 
 class function TRuntimeExpression.Build(const AExpression: string): TRuntimeExpression;
-var
-  LSubString: string;
-  LSource: TSourceExpression;
 begin
   if AExpression.IsEmpty then
-    raise Exception.Create('Expression empty');
+    raise EOpenAPIException.Create('The runtime expression is empty');
 
   if not AExpression.StartsWith(PREFIX) then
     Exit(TCompositeExpression.Create(AExpression));
 
-  // $url
   if AExpression = TURLExpression.URL then
     Exit(TURLExpression.Create);
 
-  // $method
   if AExpression = TMethodExpression.METHOD then
     Exit(TMethodExpression.Create);
 
-  // $statusCode
   if AExpression = TStatusCodeExpression.STATUSCODE then
     Exit(TStatusCodeExpression.Create);
 
-  // $request.
   if AExpression.StartsWith(TRequestExpression.REQUEST) then
-  begin
-    LSubString := AExpression.Substring(TRequestExpression.REQUEST.Length);
-    LSource := TSourceExpression.Build(LSubString);
-    Exit(TRequestExpression(LSource));
-  end;
+    Exit(TRequestExpression.Create(TSourceExpression.Build(AExpression.Substring(TRequestExpression.REQUEST.Length))));
 
-  // $response.
   if AExpression.StartsWith(TResponseExpression.RESPONSE) then
-  begin
-    LSubString := AExpression.Substring(TResponseExpression.RESPONSE.Length);
-    LSource := TSourceExpression.Build(LSubString);
-    Exit(TResponseExpression(LSource));
-  end;
+    Exit(TResponseExpression.Create(
+      TSourceExpression.Build(AExpression.Substring(TResponseExpression.RESPONSE.Length))));
 
-  raise EOpenAPIException.Create(Format('Runtime Expression Has Invalid Format: %s', [AExpression]));
-end;
-
-procedure TRuntimeExpression.FromString(const AValue: string);
-begin
-  FExpression := AValue;
+  raise EOpenAPIException.CreateFmt('Invalid runtime expression: %s', [AExpression]);
 end;
 
 function TRuntimeExpression.ToString: string;
@@ -334,27 +278,16 @@ end;
 
 { TCompositeExpression }
 
-constructor TCompositeExpression.Create(const AExpression: string);
+constructor TCompositeExpression.Create(const ATemplate: string);
 var
-  LValue: string;
   LMatch: TMatch;
-  LMatches: TMatchCollection;
 begin
-  FContainedExpressions := TObjectList<TRuntimeExpression>.Create(True);
+  inherited Create;
+  FTemplate := ATemplate;
+  FContainedExpressions := TRuntimeExpressions.Create(True);
 
-  FTemplate := AExpression;
-
-  // Extract subexpressions and convert to RuntimeExpressions
-  LMatches := FExpressionPattern.Matches(AExpression);
-
-  for LMatch in LMatches do
-  begin
-    if LMatch.Success then
-    begin
-      LValue := LMatch.Groups['exp'].Value;
-      FContainedExpressions.Add(TRuntimeExpression.Build(LValue));
-    end;
-  end;
+  for LMatch in TRegEx.Matches(ATemplate, '\{(\$[^}]*)\}') do
+    FContainedExpressions.Add(TRuntimeExpression.Build(LMatch.Groups[1].Value));
 end;
 
 destructor TCompositeExpression.Destroy;
@@ -370,47 +303,39 @@ end;
 
 { TSourceExpression }
 
-class function TSourceExpression.Build(const AExpression: string): TSourceExpression;
-var
-  LSubString: string;
-  LExpressions: TArray<string>;
-begin
-  { TODO -opaolo -c : to finish 31/03/2019 11:15:25 }
-  if not string.IsNullOrWhiteSpace(AExpression) then
-  begin
-      LExpressions := AExpression.Split(['.']);
-      if Length(LExpressions) = 2 then
-      begin
-          if AExpression.StartsWith(THeaderExpression.HEADER) then
-              // header.
-              Exit(THeaderExpression(LExpressions[1]));
-          {
-          if AExpression.StartsWith(TQueryExpression.QUERY) then
-              // query.
-              Exit(TQueryExpression(LExpressions[1]));
-
-          if AExpression.StartsWith(TPathExpression.PATH) then
-              // path.
-              Exit(PathExpression(LExpressions[1]));
-          }
-      end;
-
-      // body
-      if AExpression.StartsWith(TBodyExpression.BODY) then
-      begin
-          LSubString := AExpression.Substring(Length(TBodyExpression.BODY));
-          if string.IsNullOrEmpty(LSubString) then
-            Exit(TBodyExpression.Create(nil));
-
-          Exit(TBodyExpression.Create(TJsonPointer.Create(LSubString)));
-      end;
-  end;
-  raise EOpenAPIException.Create('Source Expression invalid format');
-end;
-
 constructor TSourceExpression.Create(const AValue: string);
 begin
+  inherited Create;
   FValue := AValue;
+end;
+
+class function TSourceExpression.Build(const AExpression: string): TSourceExpression;
+var
+  LPointer: TJSONPointer;
+begin
+  if AExpression.StartsWith(THeaderExpression.HEADER) then
+    Exit(THeaderExpression.Create(AExpression.Substring(THeaderExpression.HEADER.Length)));
+
+  if AExpression.StartsWith(TQueryExpression.QUERY) then
+    Exit(TQueryExpression.Create(AExpression.Substring(TQueryExpression.QUERY.Length)));
+
+  if AExpression.StartsWith(TPathExpression.PATH) then
+    Exit(TPathExpression.Create(AExpression.Substring(TPathExpression.PATH.Length)));
+
+  if AExpression = TBodyExpression.BODY then
+    Exit(TBodyExpression.Create);
+
+  if AExpression.StartsWith(TBodyExpression.BODY + TBodyExpression.POINTER_PREFIX) then
+  begin
+    LPointer := TJSONPointer.Create(AExpression.Substring(Length(TBodyExpression.BODY + TBodyExpression.POINTER_PREFIX)));
+    try
+      Exit(TBodyExpression.Create(LPointer));
+    finally
+      LPointer.Free;
+    end;
+  end;
+
+  raise EOpenAPIException.CreateFmt('Invalid source in a runtime expression: %s', [AExpression]);
 end;
 
 { TURLExpression }
@@ -418,24 +343,6 @@ end;
 function TURLExpression.GetExpression: string;
 begin
   Result := URL;
-end;
-
-{ TRequestExpression }
-
-constructor TRequestExpression.Create(ASource: TSourceExpression);
-begin
-  Assert(ASource <> nil);
-  FSource := ASource;
-end;
-
-function TRequestExpression.GetExpression: string;
-begin
-  Result := REQUEST + Source.Expression;
-end;
-
-function TRequestExpression.GetSource: TSourceExpression;
-begin
-  Result := FSource;
 end;
 
 { TMethodExpression }
@@ -452,48 +359,79 @@ begin
   Result := STATUSCODE;
 end;
 
-{ TBodyExpression }
+{ TRequestExpression }
 
-constructor TBodyExpression.Create(APointer: TJsonPointer);
+constructor TRequestExpression.Create(ASource: TSourceExpression);
 begin
-//        : base(pointer?.ToString())
-  if not Assigned(APointer) then
-    raise EArgumentNilException.Create('JsonPointer is null');
-
-  inherited Create(APointer.ToString);
+  inherited Create;
+  if not Assigned(ASource) then
+    raise EOpenAPIException.Create('A request expression needs a source');
+  FSource := ASource;
 end;
 
-function TBodyExpression.GetExpression: string;
+destructor TRequestExpression.Destroy;
 begin
-  if string.IsNullOrWhiteSpace(FValue) then
-    Exit(BODY);
-
-  Result := BODY + POINTER_PREFIX + FValue;
+  FSource.Free;
+  inherited;
 end;
 
-function TBodyExpression.GetFragment: string;
+function TRequestExpression.GetExpression: string;
 begin
-  Result := FValue;
+  Result := REQUEST + FSource.Expression;
 end;
 
 { TResponseExpression }
 
 constructor TResponseExpression.Create(ASource: TSourceExpression);
 begin
+  inherited Create;
+  if not Assigned(ASource) then
+    raise EOpenAPIException.Create('A response expression needs a source');
   FSource := ASource;
+end;
+
+destructor TResponseExpression.Destroy;
+begin
+  FSource.Free;
+  inherited;
 end;
 
 function TResponseExpression.GetExpression: string;
 begin
-  Result := RESPONSE + Source.Expression;
+  Result := RESPONSE + FSource.Expression;
+end;
+
+{ TBodyExpression }
+
+constructor TBodyExpression.Create;
+begin
+  inherited Create('');
+end;
+
+constructor TBodyExpression.Create(APointer: TJSONPointer);
+begin
+  if not Assigned(APointer) then
+    raise EOpenAPIException.Create('The JSON Pointer of a body expression is nil');
+
+  inherited Create(APointer.ToString);
+  FHasPointer := True;
+end;
+
+function TBodyExpression.GetExpression: string;
+begin
+  if FHasPointer then
+    Result := BODY + POINTER_PREFIX + FValue
+  else
+    Result := BODY;
 end;
 
 { THeaderExpression }
 
 constructor THeaderExpression.Create(const AToken: string);
 begin
-  if string.IsNullOrWhiteSpace(AToken) then
-    raise Exception.Create('Argument null or whitespace');
+  // RFC 7230 token: the characters allowed in a header name
+  if not TRegEx.IsMatch(AToken, '^[!#$%&''*+\-.^_`|~0-9A-Za-z]+$') then
+    raise EOpenAPIException.CreateFmt('Invalid header name in a runtime expression: "%s"', [AToken]);
 
   inherited Create(AToken);
 end;
@@ -503,10 +441,34 @@ begin
   Result := HEADER + FValue;
 end;
 
-function THeaderExpression.GetToken: string;
+{ TQueryExpression }
+
+constructor TQueryExpression.Create(const AName: string);
 begin
-  Result := FValue;
+  if AName.IsEmpty then
+    raise EOpenAPIException.Create('A query expression needs a parameter name');
+
+  inherited Create(AName);
+end;
+
+function TQueryExpression.GetExpression: string;
+begin
+  Result := QUERY + FValue;
+end;
+
+{ TPathExpression }
+
+constructor TPathExpression.Create(const AName: string);
+begin
+  if AName.IsEmpty then
+    raise EOpenAPIException.Create('A path expression needs a parameter name');
+
+  inherited Create(AName);
+end;
+
+function TPathExpression.GetExpression: string;
+begin
+  Result := PATH + FValue;
 end;
 
 end.
-

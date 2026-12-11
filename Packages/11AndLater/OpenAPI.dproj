@@ -107,7 +107,6 @@
         <DCCReference Include="..\..\Source\OpenAPI.Core.Validator.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.IO.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Neon.Schema.pas"/>
-        <DCCReference Include="..\..\Source\OpenAPI.Core.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Any.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Base.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Model.Classes.pas"/>

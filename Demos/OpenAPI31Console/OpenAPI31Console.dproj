@@ -80,7 +80,6 @@
         <DCCReference Include="..\..\Source\OpenAPI.Core.Validator.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.IO.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Neon.Schema.pas"/>
-        <DCCReference Include="..\..\Source\OpenAPI.Core.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Neon.Serializers.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

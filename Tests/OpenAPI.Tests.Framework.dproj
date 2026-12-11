@@ -152,6 +152,7 @@
         <DCCReference Include="Source\OpenAPI.Tests.OAuthFlows.pas"/>
         <DCCReference Include="Source\OpenAPI.Tests.SchemaGenerator.pas"/>
         <DCCReference Include="Source\OpenAPI.Tests.Validation.pas"/>
+        <DCCReference Include="Source\OpenAPI.Tests.Expressions.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

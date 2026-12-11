@@ -37,7 +37,6 @@ uses
   OpenAPI.Core.Validator in '..\..\Source\OpenAPI.Core.Validator.pas',
   OpenAPI.IO in '..\..\Source\OpenAPI.IO.pas',
   OpenAPI.Neon.Schema in '..\..\Source\OpenAPI.Neon.Schema.pas',
-  OpenAPI.Core.Interfaces in '..\..\Source\OpenAPI.Core.Interfaces.pas',
   OpenAPI.Neon.Serializers in '..\..\Source\OpenAPI.Neon.Serializers.pas';
 
 function SamplesDir: string;

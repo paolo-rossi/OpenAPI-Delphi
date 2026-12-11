@@ -108,7 +108,6 @@
             <Form>frmMain</Form>
             <FormType>dfm</FormType>
         </DCCReference>
-        <DCCReference Include="..\..\Source\OpenAPI.Core.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Exceptions.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Upgrade.pas"/>
         <DCCReference Include="..\..\Source\OpenAPI.Core.Walker.pas"/>

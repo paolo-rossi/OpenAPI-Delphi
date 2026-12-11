@@ -76,17 +76,6 @@ type
   end;
 
   /// <summary>
-  ///   Class for a property extension
-  /// </summary>
-  /// <remarks>
-  ///   Deprecated, use TOpenAPIExtensions
-  /// </remarks>
-  TOpenAPIExtension = class(TObjectDictionary<string, TValue>)
-  public
-    constructor Create;
-  end;
-
-  /// <summary>
   ///   Base class for OpenAPI classes that are Extensible ( <c>OpenAPIInfo,
   ///   OpenAPIPaths, OpenAPIPathItem, OpenAPIOperation, OpenAPIParameter,
   ///   OpenAPIResponses, OpenAPITag, OpenAPISecurityScheme</c>)
@@ -334,13 +323,6 @@ end;
 function TOpenAPIModel.RemoveSubObject<T>(const Value: T): Integer;
 begin
   Result := FSubObjects.Remove(Value);
-end;
-
-{ TOpenAPIExtension }
-
-constructor TOpenAPIExtension.Create;
-begin
-  inherited Create();
 end;
 
 procedure TOpenAPIExtensions.Add(const AName: string; const AValue: NullString);
