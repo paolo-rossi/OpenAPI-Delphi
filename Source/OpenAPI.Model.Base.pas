@@ -27,20 +27,34 @@ uses
 
 type
   /// <summary>
+  ///   Called for each item of a container: AKey is the map key, or the index in a list
+  /// </summary>
+  TOpenAPIItemProc = reference to procedure(const AKey: string; AItem: TObject);
+
+  /// <summary>
+  ///   A list or map of model objects, seen without its generic type (used by the document walker). Not reference
+  ///   counted: the container is owned by its parent, as always
+  /// </summary>
+  IOpenAPIContainer = interface
+  ['{6F0E5A57-3C2B-4D8E-9B71-2A4C8D1E5F30}']
+    /// <summary>
+    ///   Calls AProc for each item that is an object, in order
+    /// </summary>
+    procedure EnumerateItems(const AProc: TOpenAPIItemProc);
+  end;
+
+  /// <summary>
   /// Base class for OpenAPI model classes
   /// </summary>
   TOpenAPIModel = class
   protected
     FSubObjects: TObjectList<TObject>;
-    function InternalCheckModel: Boolean; virtual;
   public
     constructor Create;
     destructor Destroy; override;
     function CreateSubObject<T: class, constructor>: T;
     function AddSubObject<T: class>(Value: T): T;
     function RemoveSubObject<T: class>(const Value: T): Integer;
-  public
-    function CheckModel: Boolean; inline;
   end;
 
   /// <summary>
@@ -124,10 +138,19 @@ type
   /// <summary>
   ///   Base class for the OpenAPI lists
   /// </summary>
-  TOpenAPIModelList<T: class> = class(TObjectList<T>)
+  TOpenAPIModelList<T: class> = class(TObjectList<T>, IOpenAPIContainer)
+  protected
+    function QueryInterface(const IID: TGUID; out Obj): HResult; stdcall;
+    function _AddRef: Integer; stdcall;
+    function _Release: Integer; stdcall;
   public
     constructor Create;
     function IsEmpty: Boolean;
+
+    /// <summary>
+    ///   IOpenAPIContainer: the items, keyed by their index
+    /// </summary>
+    procedure EnumerateItems(const AProc: TOpenAPIItemProc);
   end;
 
   /// <summary>
@@ -144,12 +167,20 @@ type
   ///   Value-owned map that keeps the insertion order, so a document is written with its paths, schemas,
   ///   responses... in the order they were read or added
   /// </summary>
-  TOpenAPIOwnedMap<K, V> = class(TOrderedDictionary<K, V>)
+  TOpenAPIOwnedMap<K, V> = class(TOrderedDictionary<K, V>, IOpenAPIContainer)
   protected
     procedure ValueNotify(const Value: V; Action: TCollectionNotification); override;
+    function QueryInterface(const IID: TGUID; out Obj): HResult; stdcall;
+    function _AddRef: Integer; stdcall;
+    function _Release: Integer; stdcall;
   public
     constructor Create;
     destructor Destroy; override;
+
+    /// <summary>
+    ///   IOpenAPIContainer: the values that are objects, keyed by their key, in insertion order
+    /// </summary>
+    procedure EnumerateItems(const AProc: TOpenAPIItemProc);
   end;
 
   /// <summary>
@@ -188,11 +219,6 @@ begin
   Result := Value;
 end;
 
-function TOpenAPIModel.CheckModel: Boolean;
-begin
-  Result := InternalCheckModel;
-end;
-
 constructor TOpenAPIModel.Create;
 begin
   FSubObjects := TObjectList<TObject>.Create(True);
@@ -208,11 +234,6 @@ destructor TOpenAPIModel.Destroy;
 begin
   FSubObjects.Free;
   inherited;
-end;
-
-function TOpenAPIModel.InternalCheckModel: Boolean;
-begin
-  Result := True;
 end;
 
 function TOpenAPIModel.RemoveSubObject<T>(const Value: T): Integer;
@@ -319,6 +340,33 @@ begin
   Result := Count = 0;
 end;
 
+procedure TOpenAPIModelList<T>.EnumerateItems(const AProc: TOpenAPIItemProc);
+var
+  LIndex: Integer;
+begin
+  for LIndex := 0 to Count - 1 do
+    if Assigned(Items[LIndex]) then
+      AProc(LIndex.ToString, Items[LIndex]);
+end;
+
+function TOpenAPIModelList<T>.QueryInterface(const IID: TGUID; out Obj): HResult;
+begin
+  if GetInterface(IID, Obj) then
+    Result := S_OK
+  else
+    Result := E_NOINTERFACE;
+end;
+
+function TOpenAPIModelList<T>._AddRef: Integer;
+begin
+  Result := -1;
+end;
+
+function TOpenAPIModelList<T>._Release: Integer;
+begin
+  Result := -1;
+end;
+
 { TOpenAPIMap<K, V> }
 
 destructor TOpenAPIMap<K, V>.Destroy;
@@ -349,6 +397,37 @@ begin
   // Owns the values, like TObjectDictionary with doOwnsValues (an extracted value isn't freed)
   if Action = cnRemoved then
     PObject(@Value)^.Free;
+end;
+
+procedure TOpenAPIOwnedMap<K, V>.EnumerateItems(const AProc: TOpenAPIItemProc);
+var
+  LPair: TPair<K, V>;
+  LValue: TValue;
+begin
+  for LPair in Self do
+  begin
+    LValue := TValue.From<V>(LPair.Value);
+    if LValue.IsObject and (LValue.AsObject <> nil) then
+      AProc(TValue.From<K>(LPair.Key).ToString, LValue.AsObject);
+  end;
+end;
+
+function TOpenAPIOwnedMap<K, V>.QueryInterface(const IID: TGUID; out Obj): HResult;
+begin
+  if GetInterface(IID, Obj) then
+    Result := S_OK
+  else
+    Result := E_NOINTERFACE;
+end;
+
+function TOpenAPIOwnedMap<K, V>._AddRef: Integer;
+begin
+  Result := -1;
+end;
+
+function TOpenAPIOwnedMap<K, V>._Release: Integer;
+begin
+  Result := -1;
 end;
 
 { TOpenAPIModelMap<T> }

@@ -46,6 +46,9 @@ requires
 contains
   OpenAPI.Core.Exceptions in '..\..\Source\OpenAPI.Core.Exceptions.pas',
   OpenAPI.Core.Upgrade in '..\..\Source\OpenAPI.Core.Upgrade.pas',
+  OpenAPI.Core.Walker in '..\..\Source\OpenAPI.Core.Walker.pas',
+  OpenAPI.Core.Resolver in '..\..\Source\OpenAPI.Core.Resolver.pas',
+  OpenAPI.Core.Validator in '..\..\Source\OpenAPI.Core.Validator.pas',
   OpenAPI.IO in '..\..\Source\OpenAPI.IO.pas',
   OpenAPI.Neon.Schema in '..\..\Source\OpenAPI.Neon.Schema.pas',
   OpenAPI.Core.Interfaces in '..\..\Source\OpenAPI.Core.Interfaces.pas',
