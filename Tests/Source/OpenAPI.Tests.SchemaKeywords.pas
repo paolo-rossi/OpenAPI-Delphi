@@ -47,6 +47,13 @@ type
     [Test]
     procedure TestRoundTripNestedUnmodeledKeyword;
 
+    /// <summary>
+    ///   "example" is deprecated in 3.1 but still valid: a 3.1 document keeps it as written. Only the 3.0 upgrade turns
+    ///   it into "examples"
+    /// </summary>
+    [Test]
+    procedure TestRoundTripDeprecatedExample;
+
     [Test]
     procedure TestModeledKeywordsAreNotAdditional;
 
@@ -141,6 +148,21 @@ begin
   LOut := RoundTrip(Input);
   try
     AssertKeepsAll(Input, LOut);
+  finally
+    LOut.Free;
+  end;
+end;
+
+procedure TTestOpenAPISchemaKeywords.TestRoundTripDeprecatedExample;
+const
+  Input = '{"type":"object","example":{"id":1},"properties":{"name":{"type":"string","example":"Rex"}}}';
+var
+  LOut: TJSONObject;
+begin
+  LOut := RoundTrip(Input);
+  try
+    AssertKeepsAll(Input, LOut);
+    Assert.IsNull(LOut.GetValue('examples'));
   finally
     LOut.Free;
   end;
