@@ -46,7 +46,8 @@ uses
   OpenAPI.Tests.OAuthFlows in 'Source\OpenAPI.Tests.OAuthFlows.pas',
   OpenAPI.Tests.SchemaGenerator in 'Source\OpenAPI.Tests.SchemaGenerator.pas',
   OpenAPI.Tests.Validation in 'Source\OpenAPI.Tests.Validation.pas',
-  OpenAPI.Tests.Expressions in 'Source\OpenAPI.Tests.Expressions.pas';
+  OpenAPI.Tests.Expressions in 'Source\OpenAPI.Tests.Expressions.pas',
+  OpenAPI.Tests.Ownership in 'Source\OpenAPI.Tests.Ownership.pas';
 
 var
   runner : ITestRunner;

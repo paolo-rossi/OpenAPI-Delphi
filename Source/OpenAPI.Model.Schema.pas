@@ -26,13 +26,13 @@ uses
 type
   TOpenAPISchema = class;
 
-  TOpenAPIDiscriminator = class
+  TOpenAPIDiscriminator = class(TOpenAPIModel)
   private
     FPropertyName: NullString;
     FMapping: TOpenAPIMap<string, string>;
+    procedure SetMapping(const AValue: TOpenAPIMap<string, string>);
   public
     constructor Create;
-    destructor Destroy; override;
 
     /// <summary>
     /// REQUIRED. The name of the property in the payload that will hold the discriminator value.
@@ -43,7 +43,7 @@ type
     /// An object to hold mappings between payload values and schema names or references.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Mapping: TOpenAPIMap<string, string> read FMapping write FMapping;
+    property Mapping: TOpenAPIMap<string, string> read FMapping write SetMapping;
   end;
 
   /// <summary>
@@ -116,6 +116,24 @@ type
   TOpenAPISchema = class(TOpenAPIModelReference)
   private
     FExplicit: Boolean;
+    procedure SetDefault_(const AValue: TOpenAPIAny);
+    procedure SetConst_(const AValue: TOpenAPIAny);
+    procedure SetAllOf(const AValue: TOpenAPISchemas);
+    procedure SetOneOf(const AValue: TOpenAPISchemas);
+    procedure SetAnyOf(const AValue: TOpenAPISchemas);
+    procedure SetNot_(const AValue: TOpenAPISchema);
+    procedure SetItems(const AValue: TOpenAPISchema);
+    procedure SetPrefixItems(const AValue: TOpenAPISchemas);
+    procedure SetContains(const AValue: TOpenAPISchema);
+    procedure SetProperties(const AValue: TOpenAPISchemaMap);
+    procedure SetPatternProperties(const AValue: TOpenAPISchemaMap);
+    procedure SetPropertyNames(const AValue: TOpenAPISchema);
+    procedure SetAdditionalProperties(const AValue: TOpenAPISchema);
+    procedure SetDiscriminator(const AValue: TOpenAPIDiscriminator);
+    procedure SetEnum(const AValue: TOpenAPIEnum);
+    procedure SetExamples(const AValue: TOpenAPIEnum);
+    procedure SetExternalDocsObject(const AValue: TOpenAPISchemaExternalDoc);
+    procedure SetXml(const AValue: TOpenAPIXML);
   private
     FFormat: NullString;
     FTitle: NullString;
@@ -165,7 +183,6 @@ type
     procedure SetAdditionalPropertiesAllowed(const AValue: NullBoolean);
   public
     constructor Create;
-    destructor Destroy; override;
   public
     function AddProperty(const AKeyName: string): TOpenAPISchema;
     function AddEnum(const AValue: TValue): TOpenAPIAny;
@@ -293,13 +310,13 @@ type
     /// For example, if type is string, then default can be "foo" but cannot be 1.
     /// </summary>
     [NeonProperty('default'), NeonInclude(IncludeIf.NotEmpty)]
-    property Default_: TOpenAPIAny read FDefault_ write FDefault_;
+    property Default_: TOpenAPIAny read FDefault_ write SetDefault_;
 
     /// <summary>
     /// JSON Schema 2020-12 "const" keyword: the instance must equal this value exactly.
     /// </summary>
     [NeonProperty('const'), NeonInclude(IncludeIf.NotEmpty)]
-    property Const_: TOpenAPIAny read FConst_ write FConst_;
+    property Const_: TOpenAPIAny read FConst_ write SetConst_;
 
     /// <summary>
     /// Relevant only for Schema "properties" definitions. Declares the property as "read only".
@@ -328,28 +345,28 @@ type
     /// Inline or referenced schema MUST be of a Schema Object and not a standard JSON Schema.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property AllOf: TOpenAPISchemas read FAllOf write FAllOf;
+    property AllOf: TOpenAPISchemas read FAllOf write SetAllOf;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
     /// Inline or referenced schema MUST be of a Schema Object and not a standard JSON Schema.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property OneOf: TOpenAPISchemas read FOneOf write FOneOf;
+    property OneOf: TOpenAPISchemas read FOneOf write SetOneOf;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
     /// Inline or referenced schema MUST be of a Schema Object and not a standard JSON Schema.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property AnyOf: TOpenAPISchemas read FAnyOf write FAnyOf;
+    property AnyOf: TOpenAPISchemas read FAnyOf write SetAnyOf;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
     /// Inline or referenced schema MUST be of a Schema Object and not a standard JSON Schema.
     /// </summary>
     [NeonProperty('not'), NeonAutoCreate, NeonInclude(IncludeIf.NotNull)]
-    property Not_: TOpenAPISchema read FNot_ write FNot_;
+    property Not_: TOpenAPISchema read FNot_ write SetNot_;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
@@ -363,7 +380,7 @@ type
     /// and not a standard JSON Schema. items MUST be present if the type is array.
     /// </summary>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotNull)]
-    property Items: TOpenAPISchema read FItems write FItems;
+    property Items: TOpenAPISchema read FItems write SetItems;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
@@ -385,13 +402,13 @@ type
     /// at the corresponding position; <see cref="Items"/> then applies to any remaining items.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property PrefixItems: TOpenAPISchemas read FPrefixItems write FPrefixItems;
+    property PrefixItems: TOpenAPISchemas read FPrefixItems write SetPrefixItems;
 
     /// <summary>
     /// JSON Schema 2020-12 "contains": at least one array item must validate against this schema.
     /// </summary>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotNull)]
-    property Contains: TOpenAPISchema read FContains write FContains;
+    property Contains: TOpenAPISchema read FContains write SetContains;
 
     /// <summary>
     /// JSON Schema 2020-12 "minContains".
@@ -408,20 +425,20 @@ type
     /// Property definitions MUST be a Schema Object and not a standard JSON Schema (inline or referenced).
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Properties: TOpenAPISchemaMap read FProperties write FProperties;
+    property Properties: TOpenAPISchemaMap read FProperties write SetProperties;
 
     /// <summary>
     /// JSON Schema 2020-12 "patternProperties": maps a regular expression to a schema; properties
     /// whose name matches the pattern must validate against the corresponding schema.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property PatternProperties: TOpenAPISchemaMap read FPatternProperties write FPatternProperties;
+    property PatternProperties: TOpenAPISchemaMap read FPatternProperties write SetPatternProperties;
 
     /// <summary>
     /// JSON Schema 2020-12 "propertyNames": every property name must validate against this schema.
     /// </summary>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotNull)]
-    property PropertyNames: TOpenAPISchema read FPropertyNames write FPropertyNames;
+    property PropertyNames: TOpenAPISchema read FPropertyNames write SetPropertyNames;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
@@ -448,26 +465,26 @@ type
     /// MUST be of a Schema Object and not a standard JSON Schema.
     /// </summary>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotNull)]
-    property AdditionalProperties: TOpenAPISchema read FAdditionalProperties write FAdditionalProperties;
+    property AdditionalProperties: TOpenAPISchema read FAdditionalProperties write SetAdditionalProperties;
 
     /// <summary>
     /// Adds support for polymorphism. The discriminator is an object name that is used to differentiate
     /// between other schemas which may satisfy the payload description.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Discriminator: TOpenAPIDiscriminator read FDiscriminator write FDiscriminator;
+    property Discriminator: TOpenAPIDiscriminator read FDiscriminator write SetDiscriminator;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Enum: TOpenAPIEnum read FEnum write FEnum;
+    property Enum: TOpenAPIEnum read FEnum write SetEnum;
 
     /// <summary>
     /// JSON Schema 2020-12 "examples" keyword (plural, array form).
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Examples: TOpenAPIEnum read FExamples write FExamples;
+    property Examples: TOpenAPIEnum read FExamples write SetExamples;
 
     /// <summary>
     /// Additional external documentation for this schema.
@@ -476,7 +493,7 @@ type
     ///   This is an optional object. It's not created by the class
     /// </remarks>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
-    property ExternalDocs: TOpenAPISchemaExternalDoc read FExternalDocs write FExternalDocs;
+    property ExternalDocs: TOpenAPISchemaExternalDoc read FExternalDocs write SetExternalDocsObject;
 
     /// <summary>
     ///   How the schema is represented in XML (for XML media types).
@@ -485,25 +502,115 @@ type
     ///   This is an optional object. It's not created by the class: use AddXml
     /// </remarks>
     [NeonProperty('xml'), NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
-    property Xml: TOpenAPIXML read FXml write FXml;
+    property Xml: TOpenAPIXML read FXml write SetXml;
   end;
 
 implementation
 
 { TOpenAPIDiscriminator }
 
-constructor TOpenAPIDiscriminator.Create;
+procedure TOpenAPIDiscriminator.SetMapping(const AValue: TOpenAPIMap<string, string>);
 begin
-  FMapping := TOpenAPIMap<string, string>.Create;
+  SetOwned<TOpenAPIMap<string, string>>(FMapping, AValue);
 end;
 
-destructor TOpenAPIDiscriminator.Destroy;
+constructor TOpenAPIDiscriminator.Create;
 begin
-  FMapping.Free;
-  inherited;
+  inherited Create;
+  FMapping := AddSubObject(TOpenAPIMap<string, string>.Create);
 end;
 
 { TOpenAPISchema }
+
+procedure TOpenAPISchema.SetDefault_(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FDefault_, AValue);
+end;
+
+procedure TOpenAPISchema.SetConst_(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FConst_, AValue);
+end;
+
+procedure TOpenAPISchema.SetAllOf(const AValue: TOpenAPISchemas);
+begin
+  SetOwned<TOpenAPISchemas>(FAllOf, AValue);
+end;
+
+procedure TOpenAPISchema.SetOneOf(const AValue: TOpenAPISchemas);
+begin
+  SetOwned<TOpenAPISchemas>(FOneOf, AValue);
+end;
+
+procedure TOpenAPISchema.SetAnyOf(const AValue: TOpenAPISchemas);
+begin
+  SetOwned<TOpenAPISchemas>(FAnyOf, AValue);
+end;
+
+procedure TOpenAPISchema.SetNot_(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FNot_, AValue);
+end;
+
+procedure TOpenAPISchema.SetItems(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FItems, AValue);
+end;
+
+procedure TOpenAPISchema.SetPrefixItems(const AValue: TOpenAPISchemas);
+begin
+  SetOwned<TOpenAPISchemas>(FPrefixItems, AValue);
+end;
+
+procedure TOpenAPISchema.SetContains(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FContains, AValue);
+end;
+
+procedure TOpenAPISchema.SetProperties(const AValue: TOpenAPISchemaMap);
+begin
+  SetOwned<TOpenAPISchemaMap>(FProperties, AValue);
+end;
+
+procedure TOpenAPISchema.SetPatternProperties(const AValue: TOpenAPISchemaMap);
+begin
+  SetOwned<TOpenAPISchemaMap>(FPatternProperties, AValue);
+end;
+
+procedure TOpenAPISchema.SetPropertyNames(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FPropertyNames, AValue);
+end;
+
+procedure TOpenAPISchema.SetAdditionalProperties(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FAdditionalProperties, AValue);
+end;
+
+procedure TOpenAPISchema.SetDiscriminator(const AValue: TOpenAPIDiscriminator);
+begin
+  SetOwned<TOpenAPIDiscriminator>(FDiscriminator, AValue);
+end;
+
+procedure TOpenAPISchema.SetEnum(const AValue: TOpenAPIEnum);
+begin
+  SetOwned<TOpenAPIEnum>(FEnum, AValue);
+end;
+
+procedure TOpenAPISchema.SetExamples(const AValue: TOpenAPIEnum);
+begin
+  SetOwned<TOpenAPIEnum>(FExamples, AValue);
+end;
+
+procedure TOpenAPISchema.SetExternalDocsObject(const AValue: TOpenAPISchemaExternalDoc);
+begin
+  SetOwned<TOpenAPISchemaExternalDoc>(FExternalDocs, AValue);
+end;
+
+procedure TOpenAPISchema.SetXml(const AValue: TOpenAPIXML);
+begin
+  SetOwned<TOpenAPIXML>(FXml, AValue);
+end;
 
 function TOpenAPISchema.AddEnum(const AValue: TValue): TOpenAPIAny;
 begin
@@ -555,20 +662,6 @@ begin
   //FExternalDocs := CreateSubObject<TOpenAPISchemaExternalDoc>;
 end;
 
-destructor TOpenAPISchema.Destroy;
-begin
-  // You need to destroy these in case Neon creates them
-  FNot_.Free;
-  FItems.Free;
-  FContains.Free;
-  FPropertyNames.Free;
-  FAdditionalProperties.Free;
-  FExternalDocs.Free;
-  FXml.Free;
-
-  inherited;
-end;
-
 function TOpenAPISchema.GetAdditionalPropertiesAllowed: NullBoolean;
 begin
   if Assigned(FAdditionalProperties) then
@@ -578,18 +671,20 @@ begin
 end;
 
 procedure TOpenAPISchema.SetAdditionalPropertiesAllowed(const AValue: NullBoolean);
+var
+  LSchema: TOpenAPISchema;
 begin
   if AValue.IsNull then
   begin
     // Only a boolean is removed: a full schema in AdditionalProperties isn't this property's value
     if Assigned(FAdditionalProperties) and FAdditionalProperties.BooleanSchema.HasValue then
-      FreeAndNil(FAdditionalProperties);
+      SetOwned<TOpenAPISchema>(FAdditionalProperties, nil);
     Exit;
   end;
 
-  FAdditionalProperties.Free;
-  FAdditionalProperties := TOpenAPISchema.Create;
-  FAdditionalProperties.BooleanSchema := AValue;
+  LSchema := TOpenAPISchema.Create;
+  LSchema.BooleanSchema := AValue;
+  SetOwned<TOpenAPISchema>(FAdditionalProperties, LSchema);
 end;
 
 function TOpenAPISchema.IsEmpty: Boolean;
@@ -613,14 +708,14 @@ end;
 function TOpenAPISchema.AddXml: TOpenAPIXML;
 begin
   if not Assigned(FXml) then
-    FXml := TOpenAPIXML.Create;
+    SetOwned<TOpenAPIXML>(FXml, TOpenAPIXML.Create);
   Result := FXml;
 end;
 
 procedure TOpenAPISchema.SetExternalDocs(const AURL, ADescription: string);
 begin
   if not Assigned(FExternalDocs) then
-    FExternalDocs := TOpenAPISchemaExternalDoc.Create;
+    SetOwned<TOpenAPISchemaExternalDoc>(FExternalDocs, TOpenAPISchemaExternalDoc.Create);
 
   FExternalDocs.Url := AURL;
   FExternalDocs.Description := ADescription;

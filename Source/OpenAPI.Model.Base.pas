@@ -45,6 +45,17 @@ type
   TOpenAPIModel = class
   protected
     FSubObjects: TObjectList<TObject>;
+
+    /// <summary>
+    ///   The setter of every object property: the model owns the objects reachable through its properties. Stores
+    ///   AValue in AField and takes ownership of it, freeing the object AField held before. Assigning the object
+    ///   already there does nothing (Neon assigns back the instance it has just read into)
+    /// </summary>
+    /// <remarks>
+    ///   AValue is handed over: don't free it, don't assign it to a second parent, and don't assign an object owned
+    ///   by the one it replaces (Schema.Items := Schema.Items.Items frees the new value with the old one)
+    /// </remarks>
+    procedure SetOwned<T: class>(var AField: T; const AValue: T);
   public
     constructor Create;
     destructor Destroy; override;
@@ -62,6 +73,7 @@ type
   private
     FValues: TJSONObject;
     procedure CheckName(const AName: string);
+    procedure SetValues(const AValue: TJSONObject);
   public
     constructor Create;
 
@@ -72,7 +84,7 @@ type
     procedure Add(const AName: string; const AValue: TJSONValue; AOWned: Boolean = True); overload;
   public
     [NeonUnwrapped] [NeonInclude(IncludeIf.NotEmpty)]
-    property Values: TJSONObject read FValues write FValues;
+    property Values: TJSONObject read FValues write SetValues;
   end;
 
   /// <summary>
@@ -83,6 +95,8 @@ type
   TOpenAPIExtensible = class(TOpenAPIModel)
   protected
     FExtensions: TOpenAPIExtensions;
+  private
+    procedure SetExtensions(const AValue: TOpenAPIExtensions);
   public
     constructor Create;
 
@@ -90,7 +104,7 @@ type
     /// This object MAY be extended with Specification Extensions.
     /// </summary>
     [NeonUnwrapped] [NeonInclude(IncludeIf.NotEmpty)]
-    property Extensions: TOpenAPIExtensions read FExtensions write FExtensions;
+    property Extensions: TOpenAPIExtensions read FExtensions write SetExtensions;
   end;
 
   /// <summary>
@@ -99,6 +113,8 @@ type
   TOpenAPIModelReference = class(TOpenAPIExtensible)
   protected
     FReference: TOpenAPIReference;
+  private
+    procedure SetReference(const AValue: TOpenAPIReference);
   public
     constructor Create;
 
@@ -108,7 +124,7 @@ type
     /// Reference object.
     /// </summary>
     [NeonProperty('$ref')][NeonInclude(IncludeIf.NotEmpty)]
-    property Reference: TOpenAPIReference read FReference write FReference;
+    property Reference: TOpenAPIReference read FReference write SetReference;
   end;
 
 
@@ -282,6 +298,7 @@ type
   TOpenAPIModelExtensibleMap<T> = class(TOpenAPIModelMap<T>)
   private
     FExtensions: TOpenAPIExtensions;
+    procedure SetExtensions(const AValue: TOpenAPIExtensions);
   public
     constructor Create;
     destructor Destroy; override;
@@ -290,7 +307,7 @@ type
     /// This object MAY be extended with Specification Extensions.
     /// </summary>
     [NeonUnwrapped] [NeonInclude(IncludeIf.NotEmpty)]
-    property Extensions: TOpenAPIExtensions read FExtensions write FExtensions;
+    property Extensions: TOpenAPIExtensions read FExtensions write SetExtensions;
   end;
 
 implementation
@@ -318,6 +335,20 @@ destructor TOpenAPIModel.Destroy;
 begin
   FSubObjects.Free;
   inherited;
+end;
+
+procedure TOpenAPIModel.SetOwned<T>(var AField: T; const AValue: T);
+begin
+  if TObject(AField) = TObject(AValue) then
+    Exit;
+
+  // FSubObjects owns its items: removing the old object frees it
+  if Assigned(AField) then
+    FSubObjects.Remove(AField);
+
+  AField := AValue;
+  if Assigned(AValue) then
+    FSubObjects.Add(AValue);
 end;
 
 function TOpenAPIModel.RemoveSubObject<T>(const Value: T): Integer;
@@ -372,6 +403,11 @@ end;
 
 { TOpenAPIExtensible }
 
+procedure TOpenAPIExtensible.SetExtensions(const AValue: TOpenAPIExtensions);
+begin
+  SetOwned<TOpenAPIExtensions>(FExtensions, AValue);
+end;
+
 constructor TOpenAPIExtensible.Create;
 begin
   inherited Create;
@@ -379,6 +415,11 @@ begin
 end;
 
 { TOpenAPIModelReference }
+
+procedure TOpenAPIModelReference.SetReference(const AValue: TOpenAPIReference);
+begin
+  SetOwned<TOpenAPIReference>(FReference, AValue);
+end;
 
 constructor TOpenAPIModelReference.Create;
 begin
@@ -392,6 +433,15 @@ begin
 end;
 
 { TOpenAPIModelExtensibleMap<T> }
+
+procedure TOpenAPIModelExtensibleMap<T>.SetExtensions(const AValue: TOpenAPIExtensions);
+begin
+  // A map isn't a TOpenAPIModel, so it frees the replaced object itself
+  if AValue = FExtensions then
+    Exit;
+  FExtensions.Free;
+  FExtensions := AValue;
+end;
 
 constructor TOpenAPIModelExtensibleMap<T>.Create;
 begin
@@ -727,6 +777,13 @@ end;
 function TOpenAPIList<T>.IsEmpty: Boolean;
 begin
   Result := Count = 0;
+end;
+
+{ TOpenAPIExtensions }
+
+procedure TOpenAPIExtensions.SetValues(const AValue: TJSONObject);
+begin
+  SetOwned<TJSONObject>(FValues, AValue);
 end;
 
 end.

@@ -263,6 +263,10 @@ type
     FExample: TOpenAPIAny;
     function GetLocation: Nullable<TParameterLocation>;
     procedure SetLocation(const AValue: Nullable<TParameterLocation>);
+    procedure SetSchema(const AValue: TOpenAPISchema);
+    procedure SetExamples(const AValue: TOpenAPIExampleMap);
+    procedure SetExample(const AValue: TOpenAPIAny);
+    procedure SetContent(const AValue: TOpenApiMediaTypeMap);
   public
     constructor Create; overload;
     constructor Create(const AName, ALocation: string); overload;
@@ -353,7 +357,7 @@ type
     /// The schema defining the type used for the parameter.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Schema: TOpenAPISchema read FSchema write FSchema;
+    property Schema: TOpenAPISchema read FSchema write SetSchema;
 
     /// <summary>
     /// Examples of the media type. Each example SHOULD contain a value
@@ -363,7 +367,7 @@ type
     /// the examples value SHALL override the example provided by the schema.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Examples: TOpenAPIExampleMap read FExamples write FExamples;
+    property Examples: TOpenAPIExampleMap read FExamples write SetExamples;
 
     /// <summary>
     /// Example of the media type. The example SHOULD match the specified schema and encoding properties
@@ -374,7 +378,7 @@ type
     /// a string value can contain the example with escaping where necessary.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Example: TOpenAPIAny read FExample write FExample;
+    property Example: TOpenAPIAny read FExample write SetExample;
 
     /// <summary>
     /// A map containing the representations for the parameter.
@@ -386,7 +390,7 @@ type
     /// the example MUST follow the prescribed serialization strategy for the parameter.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Content: TOpenApiMediaTypeMap read FContent write FContent;
+    property Content: TOpenApiMediaTypeMap read FContent write SetContent;
   end;
 
   TOpenAPIParameters = class(TOpenAPIModelList<TOpenAPIParameter>)
@@ -410,6 +414,7 @@ type
     FDescription: NullString;
     FExternalValue: NullString;
     FValue: TOpenAPIAny;
+    procedure SetValue(const AValue: TOpenAPIAny);
   public
     constructor Create;
   public
@@ -429,7 +434,7 @@ type
     /// exclusive. To represent examples of media types that cannot naturally represented
     /// in JSON or YAML, use a string value to contain the example, escaping where necessary.
     /// </summary>
-    property Value: TOpenAPIAny read FValue write FValue;
+    property Value: TOpenAPIAny read FValue write SetValue;
 
     /// <summary>
     /// A Url that points to the literal example.
@@ -454,27 +459,31 @@ type
     FExamples: TOpenAPIExampleMap;
     FEncoding: TOpenAPIEncodingMap;
     FExample: TOpenAPIAny;
+    procedure SetSchema(const AValue: TOpenAPISchema);
+    procedure SetExample(const AValue: TOpenAPIAny);
+    procedure SetExamples(const AValue: TOpenAPIExampleMap);
+    procedure SetEncoding(const AValue: TOpenAPIEncodingMap);
   public
     constructor Create;
   public
     /// <summary>
     /// The schema defining the type used for the request body.
     /// </summary>
-    property Schema: TOpenAPISchema read FSchema write FSchema;
+    property Schema: TOpenAPISchema read FSchema write SetSchema;
 
     /// <summary>
     /// Example of the media type.
     /// The example object SHOULD be in the correct format as specified by the media type.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Example: TOpenAPIAny read FExample write FExample;
+    property Example: TOpenAPIAny read FExample write SetExample;
 
     /// <summary>
     /// Examples of the media type.
     /// Each example object SHOULD match the media type and specified schema if present.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Examples: TOpenAPIExampleMap read FExamples write FExamples;
+    property Examples: TOpenAPIExampleMap read FExamples write SetExamples;
 
     /// <summary>
     /// A map between a property name and its encoding information.
@@ -483,7 +492,7 @@ type
     /// when the media type is multipart or application/x-www-form-Urlencoded.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Encoding: TOpenAPIEncodingMap read FEncoding write FEncoding;
+    property Encoding: TOpenAPIEncodingMap read FEncoding write SetEncoding;
   end;
 
   TOpenAPIMediaTypeMap = class(TOpenAPIModelMap<TOpenAPIMediaType>);
@@ -504,6 +513,10 @@ type
     FExamples: TOpenAPIExampleMap;
     FContent: TOpenAPIMediaTypeMap;
     FExample: TOpenAPIAny;
+    procedure SetSchema(const AValue: TOpenAPISchema);
+    procedure SetExample(const AValue: TOpenAPIAny);
+    procedure SetExamples(const AValue: TOpenAPIExampleMap);
+    procedure SetContent(const AValue: TOpenAPIMediaTypeMap);
   public
     constructor Create;
   public
@@ -547,25 +560,25 @@ type
     /// <summary>
     /// The schema defining the type used for the header.
     /// </summary>
-    property Schema: TOpenAPISchema read FSchema write FSchema;
+    property Schema: TOpenAPISchema read FSchema write SetSchema;
 
     /// <summary>
     /// Example of the media type.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Example: TOpenAPIAny read FExample write FExample;
+    property Example: TOpenAPIAny read FExample write SetExample;
 
     /// <summary>
     /// Examples of the media type.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Examples: TOpenAPIExampleMap read FExamples write FExamples;
+    property Examples: TOpenAPIExampleMap read FExamples write SetExamples;
 
     /// <summary>
     /// A map containing the representations for the header.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Content: TOpenAPIMediaTypeMap read FContent write FContent;
+    property Content: TOpenAPIMediaTypeMap read FContent write SetContent;
   end;
 
   TOpenAPIHeaderMap = class(TOpenAPIModelMap<TOpenAPIHeader>);
@@ -577,6 +590,7 @@ type
     FStyle: Nullable<TParameterStyle>;
     FExplode: NullBoolean;
     FAllowReserved: NullBoolean;
+    procedure SetHeaders(const AValue: TOpenAPIHeaderMap);
   public
     constructor Create;
   public
@@ -591,7 +605,7 @@ type
     /// A map allowing additional information to be provided as headers.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Headers: TOpenAPIHeaderMap read FHeaders write FHeaders;
+    property Headers: TOpenAPIHeaderMap read FHeaders write SetHeaders;
 
     /// <summary>
     /// Describes how a specific property value will be serialized depending on its type.
@@ -639,9 +653,9 @@ type
     FName: NullString;
     FDescription: NullString;
     FExternalDocs: TOpenAPIExternalDocs;
+    procedure SetExternalDocsObject(const AValue: TOpenAPIExternalDocs);
   public
     constructor Create;
-    destructor Destroy; override;
 
     procedure SetExternalDocs(const AURL, ADescription: string);
   public
@@ -662,7 +676,7 @@ type
     ///   This is an optional object. It's not created by the class
     /// </remarks>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property ExternalDocs: TOpenAPIExternalDocs read FExternalDocs write FExternalDocs;
+    property ExternalDocs: TOpenAPIExternalDocs read FExternalDocs write SetExternalDocsObject;
   end;
 
   TOpenAPITags = class(TOpenAPIModelList<TOpenAPITag>);
@@ -672,6 +686,7 @@ type
     FDescription: NullString;
     FRequired: NullBoolean;
     FContent: TOpenAPIMediaTypeMap;
+    procedure SetContent(const AValue: TOpenAPIMediaTypeMap);
   public
     constructor Create;
     function AddMediaType(const AKeyName: string): TOpenAPIMediaType;
@@ -691,7 +706,7 @@ type
     /// REQUIRED. The content of the request body. The key is a media type or media type range and the value describes it.
     /// For requests that match multiple keys, only the most specific key is applicable. e.g. text/plain overrides text/*
     /// </summary>
-    property Content: TOpenAPIMediaTypeMap read FContent write FContent;
+    property Content: TOpenAPIMediaTypeMap read FContent write SetContent;
   end;
 
   TOpenAPIRequestBodyMap = class(TOpenAPIModelMap<TOpenAPIRequestBody>);
@@ -734,6 +749,7 @@ type
     FDescription: NullString;
     FVariables: TOpenAPIServerVariableMap;
     FUrl: string;
+    procedure SetVariables(const AValue: TOpenAPIServerVariableMap);
   public
     constructor Create; overload;
     constructor Create(const AURL, ADescription: string); overload;
@@ -754,7 +770,7 @@ type
     /// A map between a variable name and its value. The value is used for substitution in the server's Url template.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Variables: TOpenAPIServerVariableMap read FVariables write FVariables;
+    property Variables: TOpenAPIServerVariableMap read FVariables write SetVariables;
   end;
 
   TOpenAPIServers = class(TOpenAPIModelList<TOpenAPIServer>);
@@ -772,9 +788,11 @@ type
     FParameters: TOpenAPIAnyMap;
     FDescription: NullString;
     FServer: TOpenAPIServer;
+    procedure SetParameters(const AValue: TOpenAPIAnyMap);
+    procedure SetRequestBodyObject(const AValue: TOpenAPIAny);
+    procedure SetServerObject(const AValue: TOpenAPIServer);
   public
     constructor Create;
-    destructor Destroy; override;
   public
     /// <summary>
     ///   Adds a parameter to pass to the target operation, or returns the existing one with that name. Set its value
@@ -805,14 +823,14 @@ type
     ///   written: OpenAPI.Model.Expressions can parse it) or a constant
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Parameters: TOpenAPIAnyMap read FParameters write FParameters;
+    property Parameters: TOpenAPIAnyMap read FParameters write SetParameters;
 
     /// <summary>
     ///   A literal value (any JSON value) or a runtime expression string to use as the request body when calling the
     ///   target operation. Omitted when not set
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property RequestBody: TOpenAPIAny read FRequestBody write FRequestBody;
+    property RequestBody: TOpenAPIAny read FRequestBody write SetRequestBodyObject;
 
     /// <summary>
     /// A description of the link.
@@ -826,7 +844,7 @@ type
     ///   This is an optional object. It's not created by the class: use SetServer
     /// </remarks>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
-    property Server: TOpenAPIServer read FServer write FServer;
+    property Server: TOpenAPIServer read FServer write SetServerObject;
   end;
 
   TOpenAPILinkMap = class(TOpenAPIModelMap<TOpenAPILink>);
@@ -840,6 +858,9 @@ type
     FLinks: TOpenAPILinkMap;
     FContent: TOpenAPIMediaTypeMap;
     FHeaders: TOpenAPIHeaderMap;
+    procedure SetHeaders(const AValue: TOpenAPIHeaderMap);
+    procedure SetContent(const AValue: TOpenAPIMediaTypeMap);
+    procedure SetLinks(const AValue: TOpenAPILinkMap);
   public
     constructor Create;
   public
@@ -856,14 +877,14 @@ type
     /// Maps a header name to its definition.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Headers: TOpenAPIHeaderMap read FHeaders write FHeaders;
+    property Headers: TOpenAPIHeaderMap read FHeaders write SetHeaders;
 
     /// <summary>
     /// A map containing descriptions of potential response payloads.
     /// The key is a media type or media type range and the value describes it.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Content: TOpenAPIMediaTypeMap read FContent write FContent;
+    property Content: TOpenAPIMediaTypeMap read FContent write SetContent;
 
     /// <summary>
     /// A map of operations links that can be followed from the response.
@@ -871,7 +892,7 @@ type
     /// following the naming constraints of the names for Component Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Links: TOpenAPILinkMap read FLinks write FLinks;
+    property Links: TOpenAPILinkMap read FLinks write SetLinks;
   end;
 
   TOpenAPIResponseMap = class(TOpenAPIModelExtensibleMap<TOpenAPIResponse>);
@@ -910,6 +931,7 @@ type
     FTokenUrl: string;
     FRefreshUrl: NullString;
     FScopes: TOpenAPIMap<string, string>;
+    procedure SetScopes(const AValue: TOpenAPIMap<string, string>);
   public
     constructor Create;
 
@@ -940,7 +962,7 @@ type
     /// <summary>
     /// REQUIRED. A map between the scope name and a short description for it. Written even when empty, as {}
     /// </summary>
-    property Scopes: TOpenAPIMap<string, string> read FScopes write FScopes;
+    property Scopes: TOpenAPIMap<string, string> read FScopes write SetScopes;
   end;
 
   TOpenAPIOAuthFlows = class(TOpenAPIExtensible)
@@ -949,6 +971,10 @@ type
     FPassword: TOpenAPIOAuthFlow;
     FClientCredentials: TOpenAPIOAuthFlow;
     FAuthorizationCode: TOpenAPIOAuthFlow;
+    procedure SetImplicit(const AValue: TOpenAPIOAuthFlow);
+    procedure SetPassword(const AValue: TOpenAPIOAuthFlow);
+    procedure SetClientCredentials(const AValue: TOpenAPIOAuthFlow);
+    procedure SetAuthorizationCode(const AValue: TOpenAPIOAuthFlow);
   public
     constructor Create;
 
@@ -962,25 +988,25 @@ type
     /// Configuration for the OAuth Implicit flow
     /// </summary>
     [NeonInclude(IncludeIf.CustomFunction)]
-    property Implicit: TOpenAPIOAuthFlow read FImplicit write FImplicit;
+    property Implicit: TOpenAPIOAuthFlow read FImplicit write SetImplicit;
 
     /// <summary>
     /// Configuration for the OAuth Resource Owner Password flow.
     /// </summary>
     [NeonInclude(IncludeIf.CustomFunction)]
-    property Password: TOpenAPIOAuthFlow read FPassword write FPassword;
+    property Password: TOpenAPIOAuthFlow read FPassword write SetPassword;
 
     /// <summary>
     /// Configuration for the OAuth Client Credentials flow.
     /// </summary>
     [NeonInclude(IncludeIf.CustomFunction)]
-    property ClientCredentials: TOpenAPIOAuthFlow read FClientCredentials write FClientCredentials;
+    property ClientCredentials: TOpenAPIOAuthFlow read FClientCredentials write SetClientCredentials;
 
     /// <summary>
     /// Configuration for the OAuth Authorization Code flow.
     /// </summary>
     [NeonInclude(IncludeIf.CustomFunction)]
-    property AuthorizationCode: TOpenAPIOAuthFlow read FAuthorizationCode write FAuthorizationCode;
+    property AuthorizationCode: TOpenAPIOAuthFlow read FAuthorizationCode write SetAuthorizationCode;
 
     /// <summary>
     /// Specification Extensions.
@@ -997,6 +1023,7 @@ type
     FBearerFormat: NullString;
     FFlows: TOpenAPIOAuthFlows;
     FOpenIdConnectUrl: string;
+    procedure SetFlows(const AValue: TOpenAPIOAuthFlows);
   public
     constructor Create;
     function ShouldInclude(const AContext: TNeonIgnoreIfContext): Boolean;
@@ -1044,7 +1071,7 @@ type
     /// REQUIRED. An object containing configuration information for the flow types supported.
     /// </summary>
     [NeonInclude(IncludeIf.CustomFunction)]
-    property Flows: TOpenAPIOAuthFlows read FFlows write FFlows;
+    property Flows: TOpenAPIOAuthFlows read FFlows write SetFlows;
 
     /// <summary>
     /// REQUIRED. OpenId Connect Url to discover OAuth2 configuration values.
@@ -1093,9 +1120,15 @@ type
     FServers: TOpenAPIServers;
     FDeprecated_: NullBoolean;
     FResponses: TOpenAPIResponseMap;
+    procedure SetExternalDocsObject(const AValue: TOpenAPIExternalDocs);
+    procedure SetParameters(const AValue: TOpenAPIParameters);
+    procedure SetRequestBodyObject(const AValue: TOpenAPIRequestBody);
+    procedure SetResponses(const AValue: TOpenAPIResponseMap);
+    procedure SetCallbacks(const AValue: TOpenAPICallbackMap);
+    procedure SetSecurity(const AValue: TOpenAPISecurityRequirements);
+    procedure SetServers(const AValue: TOpenAPIServers);
   public
     constructor Create;
-    destructor Destroy; override;
 
   public
     procedure AddTag(const AName: string);
@@ -1137,7 +1170,7 @@ type
     ///   This is an optional object. It's not created by the class
     /// </remarks>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
-    property ExternalDocs: TOpenAPIExternalDocs read FExternalDocs write FExternalDocs;
+    property ExternalDocs: TOpenAPIExternalDocs read FExternalDocs write SetExternalDocsObject;
 
     /// <summary>
     /// Unique string used to identify the operation. The id MUST be unique among all operations described in the API.
@@ -1153,7 +1186,7 @@ type
     /// The list can use the Reference Object to link to parameters that are defined at the OpenAPI Object's components/parameters.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Parameters: TOpenAPIParameters read FParameters write FParameters;
+    property Parameters: TOpenAPIParameters read FParameters write SetParameters;
 
     /// <summary>
     /// The request body applicable for this operation.
@@ -1162,13 +1195,13 @@ type
     /// In other cases where the HTTP spec is vague, requestBody SHALL be ignored by consumers.
     /// </summary>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
-    property RequestBody: TOpenAPIRequestBody read FRequestBody write FRequestBody;
+    property RequestBody: TOpenAPIRequestBody read FRequestBody write SetRequestBodyObject;
 
     /// <summary>
     /// REQUIRED. The list of possible responses as they are returned from executing this operation.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Responses: TOpenAPIResponseMap read FResponses write FResponses;
+    property Responses: TOpenAPIResponseMap read FResponses write SetResponses;
 
     /// <summary>
     /// A map of possible out-of band callbacks related to the parent operation.
@@ -1179,7 +1212,7 @@ type
     /// that identifies a Url to use for the callback operation.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Callbacks: TOpenAPICallbackMap read FCallbacks write FCallbacks;
+    property Callbacks: TOpenAPICallbackMap read FCallbacks write SetCallbacks;
 
     /// <summary>
     /// Declares this operation to be deprecated. Consumers SHOULD refrain from usage of the declared operation.
@@ -1196,7 +1229,7 @@ type
     /// Security.Explicit to True with no requirements.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Security: TOpenAPISecurityRequirements read FSecurity write FSecurity;
+    property Security: TOpenAPISecurityRequirements read FSecurity write SetSecurity;
 
     /// <summary>
     /// An alternative server array to service this operation.
@@ -1204,7 +1237,7 @@ type
     /// it will be overridden by this value.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Servers: TOpenAPIServers read FServers write FServers;
+    property Servers: TOpenAPIServers read FServers write SetServers;
   end;
 
   TOpenAPIOperationMap = class (TOpenAPIOwnedMap<TOperationType, TOpenAPIOperation>);
@@ -1221,6 +1254,8 @@ type
     FTitle: string;
     FVersion: string;
     FSummary: NullString;
+    procedure SetContact(const AValue: TOpenAPIContact);
+    procedure SetLicense(const AValue: TOpenAPILicense);
   public
     constructor Create;
   public
@@ -1248,13 +1283,13 @@ type
     /// The contact information for the exposed API.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Contact: TOpenAPIContact read FContact write FContact;
+    property Contact: TOpenAPIContact read FContact write SetContact;
 
     /// <summary>
     /// The license information for the exposed API.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property License: TOpenAPILicense read FLicense write FLicense;
+    property License: TOpenAPILicense read FLicense write SetLicense;
 
     /// <summary>
     /// REQUIRED. The version of the OpenAPI document.
@@ -1278,6 +1313,16 @@ type
     FCallbacks: TOpenAPICallbackMap;
     FPathItems: TOpenAPIPathMap;
     function AddSecurityScheme(const AName, ADescription: string; AType: TSecurityScheme): TOpenAPISecurityScheme;
+    procedure SetSchemas(const AValue: TOpenAPISchemaMap);
+    procedure SetResponses(const AValue: TOpenAPIResponseMap);
+    procedure SetParameters(const AValue: TOpenAPIParameterMap);
+    procedure SetExamples(const AValue: TOpenAPIExampleMap);
+    procedure SetRequestBodies(const AValue: TOpenAPIRequestBodyMap);
+    procedure SetHeaders(const AValue: TOpenAPIHeaderMap);
+    procedure SetSecuritySchemes(const AValue: TOpenAPISecuritySchemeMap);
+    procedure SetLinks(const AValue: TOpenAPILinkMap);
+    procedure SetCallbacks(const AValue: TOpenAPICallbackMap);
+    procedure SetPathItems(const AValue: TOpenAPIPathMap);
   public
     constructor Create;
   public
@@ -1309,61 +1354,61 @@ type
     /// An object to hold reusable <see cref="TOpenApiSchema"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Schemas: TOpenAPISchemaMap read FSchemas write FSchemas;
+    property Schemas: TOpenAPISchemaMap read FSchemas write SetSchemas;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiResponse"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Responses: TOpenAPIResponseMap read FResponses write FResponses;
+    property Responses: TOpenAPIResponseMap read FResponses write SetResponses;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiParameter"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Parameters: TOpenAPIParameterMap read FParameters write FParameters;
+    property Parameters: TOpenAPIParameterMap read FParameters write SetParameters;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiExample"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Examples: TOpenAPIExampleMap read FExamples write FExamples;
+    property Examples: TOpenAPIExampleMap read FExamples write SetExamples;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiRequestBody"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property RequestBodies: TOpenAPIRequestBodyMap read FRequestBodies write FRequestBodies;
+    property RequestBodies: TOpenAPIRequestBodyMap read FRequestBodies write SetRequestBodies;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiHeader"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Headers: TOpenAPIHeaderMap read FHeaders write FHeaders;
+    property Headers: TOpenAPIHeaderMap read FHeaders write SetHeaders;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiSecurityScheme"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property SecuritySchemes: TOpenAPISecuritySchemeMap read FSecuritySchemes write FSecuritySchemes;
+    property SecuritySchemes: TOpenAPISecuritySchemeMap read FSecuritySchemes write SetSecuritySchemes;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiLink"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Links: TOpenAPILinkMap read FLinks write FLinks;
+    property Links: TOpenAPILinkMap read FLinks write SetLinks;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiCallback"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Callbacks: TOpenAPICallbackMap read FCallbacks write FCallbacks;
+    property Callbacks: TOpenAPICallbackMap read FCallbacks write SetCallbacks;
 
     /// <summary>
     /// An object to hold reusable <see cref="TOpenAPIPathItem"/> Objects.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property PathItems: TOpenAPIPathMap read FPathItems write FPathItems;
+    property PathItems: TOpenAPIPathMap read FPathItems write SetPathItems;
   end;
 
   /// <summary>
@@ -1383,6 +1428,16 @@ type
     FTrace: TOpenAPIOperation;
     FDelete: TOpenAPIOperation;
     FOptions: TOpenAPIOperation;
+    procedure SetGet(const AValue: TOpenAPIOperation);
+    procedure SetPut(const AValue: TOpenAPIOperation);
+    procedure SetPost(const AValue: TOpenAPIOperation);
+    procedure SetDelete(const AValue: TOpenAPIOperation);
+    procedure SetOptions(const AValue: TOpenAPIOperation);
+    procedure SetHead(const AValue: TOpenAPIOperation);
+    procedure SetPatch(const AValue: TOpenAPIOperation);
+    procedure SetTrace(const AValue: TOpenAPIOperation);
+    procedure SetServers(const AValue: TOpenAPIServers);
+    procedure SetParameters(const AValue: TOpenAPIParameters);
   public
     constructor Create;
   public
@@ -1406,62 +1461,62 @@ type
     /// Get Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Get: TOpenAPIOperation read FGet write FGet;
+    property Get: TOpenAPIOperation read FGet write SetGet;
 
     /// <summary>
     /// Put Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Put: TOpenAPIOperation read FPut write FPut;
+    property Put: TOpenAPIOperation read FPut write SetPut;
 
     /// <summary>
     /// Post Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Post: TOpenAPIOperation read FPost write FPost;
+    property Post: TOpenAPIOperation read FPost write SetPost;
 
     /// <summary>
     /// Delete Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Delete: TOpenAPIOperation read FDelete write FDelete;
+    property Delete: TOpenAPIOperation read FDelete write SetDelete;
 
     /// <summary>
     /// Options Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Options: TOpenAPIOperation read FOptions write FOptions;
+    property Options: TOpenAPIOperation read FOptions write SetOptions;
 
     /// <summary>
     /// Head Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Head: TOpenAPIOperation read FHead write FHead;
+    property Head: TOpenAPIOperation read FHead write SetHead;
 
     /// <summary>
     /// Patch Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Patch: TOpenAPIOperation read FPatch write FPatch;
+    property Patch: TOpenAPIOperation read FPatch write SetPatch;
 
     /// <summary>
     /// Trace Operation
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Trace: TOpenAPIOperation read FTrace write FTrace;
+    property Trace: TOpenAPIOperation read FTrace write SetTrace;
 
     /// <summary>
     /// An alternative server array to service all operations in this path.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Servers: TOpenAPIServers read FServers write FServers;
+    property Servers: TOpenAPIServers read FServers write SetServers;
 
     /// <summary>
     /// A list of parameters that are applicable for all the operations described under this path.
     /// These parameters can be overridden at the operation level, but cannot be removed there.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Parameters: TOpenAPIParameters read FParameters write FParameters;
+    property Parameters: TOpenAPIParameters read FParameters write SetParameters;
   end;
 
   TOpenAPIPathMap = class(TOpenAPIModelExtensibleMap<TOpenAPIPathItem>);
@@ -1493,9 +1548,16 @@ type
     FSecurity: TOpenAPISecurityRequirements;
     FTags: TOpenAPITags;
     FExternalDocs: TOpenAPIExternalDocs;
+    procedure SetInfo(const AValue: TOpenAPIInfo);
+    procedure SetServers(const AValue: TOpenAPIServers);
+    procedure SetPaths(const AValue: TOpenAPIPathMap);
+    procedure SetWebhooks(const AValue: TOpenAPIPathMap);
+    procedure SetComponents(const AValue: TOpenAPIComponents);
+    procedure SetSecurity(const AValue: TOpenAPISecurityRequirements);
+    procedure SetTags(const AValue: TOpenAPITags);
+    procedure SetExternalDocsObject(const AValue: TOpenAPIExternalDocs);
   public
     constructor Create(AVersion: TOpenAPIVersion);
-    destructor Destroy; override;
   public
     function AddServer(const AURL, ADescription: string): TOpenAPIServer;
     function AddPath(const AKeyName: string): TOpenAPIPathItem;
@@ -1527,43 +1589,43 @@ type
     /// <summary>
     /// REQUIRED. Provides metadata about the API. The metadata MAY be used by tooling as required.
     /// </summary>
-    property Info: TOpenAPIInfo read FInfo write FInfo;
+    property Info: TOpenAPIInfo read FInfo write SetInfo;
 
     /// <summary>
     /// An array of Server Objects, which provide connectivity information to a target server.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Servers: TOpenAPIServers read FServers write FServers;
+    property Servers: TOpenAPIServers read FServers write SetServers;
 
     /// <summary>
     /// REQUIRED. The available paths and operations for the API.
     /// </summary>
-    property Paths: TOpenAPIPathMap read FPaths write FPaths;
+    property Paths: TOpenAPIPathMap read FPaths write SetPaths;
 
     /// <summary>
     /// The incoming webhooks that MAY be received as part of this API and that the API consumer
     /// MAY choose to implement.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Webhooks: TOpenAPIPathMap read FWebhooks write FWebhooks;
+    property Webhooks: TOpenAPIPathMap read FWebhooks write SetWebhooks;
 
     /// <summary>
     /// An element to hold various schemas for the specification.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Components: TOpenAPIComponents read FComponents write FComponents;
+    property Components: TOpenAPIComponents read FComponents write SetComponents;
 
     /// <summary>
     /// A declaration of which security mechanisms can be used across the API.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Security: TOpenAPISecurityRequirements read FSecurity write FSecurity;
+    property Security: TOpenAPISecurityRequirements read FSecurity write SetSecurity;
 
     /// <summary>
     /// A list of tags used by the specification with additional metadata.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Tags: TOpenAPITags read FTags write FTags;
+    property Tags: TOpenAPITags read FTags write SetTags;
 
     /// <summary>
     ///   Additional external documentation.
@@ -1572,7 +1634,7 @@ type
     ///   This is an optional object. It's not created by the class
     /// </remarks>
     [NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
-    property ExternalDocs: TOpenAPIExternalDocs read FExternalDocs write FExternalDocs;
+    property ExternalDocs: TOpenAPIExternalDocs read FExternalDocs write SetExternalDocsObject;
   end;
 
 
@@ -1582,6 +1644,11 @@ uses
   System.JSON;
 
 { TOpenAPIServer }
+
+procedure TOpenAPIServer.SetVariables(const AValue: TOpenAPIServerVariableMap);
+begin
+  SetOwned<TOpenAPIServerVariableMap>(FVariables, AValue);
+end;
 
 constructor TOpenAPIServer.Create;
 begin
@@ -1600,6 +1667,21 @@ begin
 end;
 
 { TOpenAPIResponse }
+
+procedure TOpenAPIResponse.SetHeaders(const AValue: TOpenAPIHeaderMap);
+begin
+  SetOwned<TOpenAPIHeaderMap>(FHeaders, AValue);
+end;
+
+procedure TOpenAPIResponse.SetContent(const AValue: TOpenAPIMediaTypeMap);
+begin
+  SetOwned<TOpenAPIMediaTypeMap>(FContent, AValue);
+end;
+
+procedure TOpenAPIResponse.SetLinks(const AValue: TOpenAPILinkMap);
+begin
+  SetOwned<TOpenAPILinkMap>(FLinks, AValue);
+end;
 
 function TOpenAPIResponse.AddLink(const AKeyName: string): TOpenAPILink;
 begin
@@ -1638,6 +1720,56 @@ begin
 end;
 
 { TOpenAPIComponents }
+
+procedure TOpenAPIComponents.SetSchemas(const AValue: TOpenAPISchemaMap);
+begin
+  SetOwned<TOpenAPISchemaMap>(FSchemas, AValue);
+end;
+
+procedure TOpenAPIComponents.SetResponses(const AValue: TOpenAPIResponseMap);
+begin
+  SetOwned<TOpenAPIResponseMap>(FResponses, AValue);
+end;
+
+procedure TOpenAPIComponents.SetParameters(const AValue: TOpenAPIParameterMap);
+begin
+  SetOwned<TOpenAPIParameterMap>(FParameters, AValue);
+end;
+
+procedure TOpenAPIComponents.SetExamples(const AValue: TOpenAPIExampleMap);
+begin
+  SetOwned<TOpenAPIExampleMap>(FExamples, AValue);
+end;
+
+procedure TOpenAPIComponents.SetRequestBodies(const AValue: TOpenAPIRequestBodyMap);
+begin
+  SetOwned<TOpenAPIRequestBodyMap>(FRequestBodies, AValue);
+end;
+
+procedure TOpenAPIComponents.SetHeaders(const AValue: TOpenAPIHeaderMap);
+begin
+  SetOwned<TOpenAPIHeaderMap>(FHeaders, AValue);
+end;
+
+procedure TOpenAPIComponents.SetSecuritySchemes(const AValue: TOpenAPISecuritySchemeMap);
+begin
+  SetOwned<TOpenAPISecuritySchemeMap>(FSecuritySchemes, AValue);
+end;
+
+procedure TOpenAPIComponents.SetLinks(const AValue: TOpenAPILinkMap);
+begin
+  SetOwned<TOpenAPILinkMap>(FLinks, AValue);
+end;
+
+procedure TOpenAPIComponents.SetCallbacks(const AValue: TOpenAPICallbackMap);
+begin
+  SetOwned<TOpenAPICallbackMap>(FCallbacks, AValue);
+end;
+
+procedure TOpenAPIComponents.SetPathItems(const AValue: TOpenAPIPathMap);
+begin
+  SetOwned<TOpenAPIPathMap>(FPathItems, AValue);
+end;
 
 function TOpenAPIComponents.AddParameter(const AKeyName, AName: string;
   ALocation: TParameterLocation): TOpenAPIParameter;
@@ -1771,19 +1903,27 @@ end;
 
 { TOpenAPILink }
 
+procedure TOpenAPILink.SetParameters(const AValue: TOpenAPIAnyMap);
+begin
+  SetOwned<TOpenAPIAnyMap>(FParameters, AValue);
+end;
+
+procedure TOpenAPILink.SetRequestBodyObject(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FRequestBody, AValue);
+end;
+
+procedure TOpenAPILink.SetServerObject(const AValue: TOpenAPIServer);
+begin
+  SetOwned<TOpenAPIServer>(FServer, AValue);
+end;
+
 constructor TOpenAPILink.Create;
 begin
   inherited Create;
 
   FRequestBody := CreateSubObject<TOpenAPIAny>;
   FParameters := CreateSubObject<TOpenAPIAnyMap>;
-end;
-
-destructor TOpenAPILink.Destroy;
-begin
-  // Created lazily (by SetServer or by Neon), so not a sub-object
-  FServer.Free;
-  inherited;
 end;
 
 function TOpenAPILink.AddParameter(const AName: string): TOpenAPIAny;
@@ -1798,7 +1938,7 @@ end;
 function TOpenAPILink.SetServer(const AURL, ADescription: string): TOpenAPIServer;
 begin
   if not Assigned(FServer) then
-    FServer := TOpenAPIServer.Create;
+    SetOwned<TOpenAPIServer>(FServer, TOpenAPIServer.Create);
   FServer.Url := AURL;
   if not ADescription.IsEmpty then
     FServer.Description := ADescription;
@@ -1806,6 +1946,46 @@ begin
 end;
 
 { TOpenAPIDocument }
+
+procedure TOpenAPIDocument.SetInfo(const AValue: TOpenAPIInfo);
+begin
+  SetOwned<TOpenAPIInfo>(FInfo, AValue);
+end;
+
+procedure TOpenAPIDocument.SetServers(const AValue: TOpenAPIServers);
+begin
+  SetOwned<TOpenAPIServers>(FServers, AValue);
+end;
+
+procedure TOpenAPIDocument.SetPaths(const AValue: TOpenAPIPathMap);
+begin
+  SetOwned<TOpenAPIPathMap>(FPaths, AValue);
+end;
+
+procedure TOpenAPIDocument.SetWebhooks(const AValue: TOpenAPIPathMap);
+begin
+  SetOwned<TOpenAPIPathMap>(FWebhooks, AValue);
+end;
+
+procedure TOpenAPIDocument.SetComponents(const AValue: TOpenAPIComponents);
+begin
+  SetOwned<TOpenAPIComponents>(FComponents, AValue);
+end;
+
+procedure TOpenAPIDocument.SetSecurity(const AValue: TOpenAPISecurityRequirements);
+begin
+  SetOwned<TOpenAPISecurityRequirements>(FSecurity, AValue);
+end;
+
+procedure TOpenAPIDocument.SetTags(const AValue: TOpenAPITags);
+begin
+  SetOwned<TOpenAPITags>(FTags, AValue);
+end;
+
+procedure TOpenAPIDocument.SetExternalDocsObject(const AValue: TOpenAPIExternalDocs);
+begin
+  SetOwned<TOpenAPIExternalDocs>(FExternalDocs, AValue);
+end;
 
 function TOpenAPIDocument.AddPath(const AKeyName: string): TOpenAPIPathItem;
 begin
@@ -1885,17 +2065,10 @@ begin
   //FExternalDocs := CreateSubObject<TOpenAPIExternalDocs>;
 end;
 
-destructor TOpenAPIDocument.Destroy;
-begin
-  FExternalDocs.Free;
-
-  inherited;
-end;
-
 procedure TOpenAPIDocument.SetExternalDocs(const AURL, ADescription: string);
 begin
   if not Assigned(FExternalDocs) then
-    FExternalDocs := TOpenAPIExternalDocs.Create;
+    SetOwned<TOpenAPIExternalDocs>(FExternalDocs, TOpenAPIExternalDocs.Create);
 
   FExternalDocs.Url := AURL;
   FExternalDocs.Description := ADescription;
@@ -1910,6 +2083,56 @@ begin
 end;
 
 { TOpenAPIPathItem }
+
+procedure TOpenAPIPathItem.SetGet(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FGet, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetPut(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FPut, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetPost(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FPost, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetDelete(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FDelete, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetOptions(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FOptions, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetHead(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FHead, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetPatch(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FPatch, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetTrace(const AValue: TOpenAPIOperation);
+begin
+  SetOwned<TOpenAPIOperation>(FTrace, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetServers(const AValue: TOpenAPIServers);
+begin
+  SetOwned<TOpenAPIServers>(FServers, AValue);
+end;
+
+procedure TOpenAPIPathItem.SetParameters(const AValue: TOpenAPIParameters);
+begin
+  SetOwned<TOpenAPIParameters>(FParameters, AValue);
+end;
 
 function TOpenAPIPathItem.AddOperation(const AType: TOperationType): TOpenAPIOperation;
 
@@ -1974,6 +2197,41 @@ end;
 
 { TOpenAPIOperation }
 
+procedure TOpenAPIOperation.SetExternalDocsObject(const AValue: TOpenAPIExternalDocs);
+begin
+  SetOwned<TOpenAPIExternalDocs>(FExternalDocs, AValue);
+end;
+
+procedure TOpenAPIOperation.SetParameters(const AValue: TOpenAPIParameters);
+begin
+  SetOwned<TOpenAPIParameters>(FParameters, AValue);
+end;
+
+procedure TOpenAPIOperation.SetRequestBodyObject(const AValue: TOpenAPIRequestBody);
+begin
+  SetOwned<TOpenAPIRequestBody>(FRequestBody, AValue);
+end;
+
+procedure TOpenAPIOperation.SetResponses(const AValue: TOpenAPIResponseMap);
+begin
+  SetOwned<TOpenAPIResponseMap>(FResponses, AValue);
+end;
+
+procedure TOpenAPIOperation.SetCallbacks(const AValue: TOpenAPICallbackMap);
+begin
+  SetOwned<TOpenAPICallbackMap>(FCallbacks, AValue);
+end;
+
+procedure TOpenAPIOperation.SetSecurity(const AValue: TOpenAPISecurityRequirements);
+begin
+  SetOwned<TOpenAPISecurityRequirements>(FSecurity, AValue);
+end;
+
+procedure TOpenAPIOperation.SetServers(const AValue: TOpenAPIServers);
+begin
+  SetOwned<TOpenAPIServers>(FServers, AValue);
+end;
+
 function TOpenAPIOperation.AddCallback(const AName: string): TOpenAPICallback;
 begin
   if not FCallbacks.TryGetValue(AName, Result) then
@@ -2002,7 +2260,7 @@ end;
 function TOpenAPIOperation.SetRequestBody(const ADescription: string): TOpenAPIRequestBody;
 begin
   if not Assigned(FRequestBody) then
-    FRequestBody := TOpenAPIRequestBody.Create;
+    SetOwned<TOpenAPIRequestBody>(FRequestBody, TOpenAPIRequestBody.Create);
 
   FRequestBody.Description := ADescription;
   FRequestBody.Required := True;
@@ -2042,24 +2300,21 @@ begin
   FResponses := CreateSubObject<TOpenAPIResponseMap>;
 end;
 
-destructor TOpenAPIOperation.Destroy;
-begin
-  FRequestBody.Free;
-  FExternalDocs.Free;
-
-  inherited;
-end;
-
 procedure TOpenAPIOperation.SetExternalDocs(const AURL, ADescription: string);
 begin
   if not Assigned(FExternalDocs) then
-    FExternalDocs := TOpenAPIExternalDocs.Create;
+    SetOwned<TOpenAPIExternalDocs>(FExternalDocs, TOpenAPIExternalDocs.Create);
 
   FExternalDocs.Url := AURL;
   FExternalDocs.Description := ADescription;
 end;
 
 { TOpenAPIRequestBody }
+
+procedure TOpenAPIRequestBody.SetContent(const AValue: TOpenAPIMediaTypeMap);
+begin
+  SetOwned<TOpenAPIMediaTypeMap>(FContent, AValue);
+end;
 
 constructor TOpenAPIRequestBody.Create;
 begin
@@ -2079,27 +2334,31 @@ end;
 
 { TOpenAPITag }
 
+procedure TOpenAPITag.SetExternalDocsObject(const AValue: TOpenAPIExternalDocs);
+begin
+  SetOwned<TOpenAPIExternalDocs>(FExternalDocs, AValue);
+end;
+
 constructor TOpenAPITag.Create;
 begin
   inherited Create;
 end;
 
-destructor TOpenAPITag.Destroy;
-begin
-  FExternalDocs.Free;
-  inherited;
-end;
-
 procedure TOpenAPITag.SetExternalDocs(const AURL, ADescription: string);
 begin
   if not Assigned(FExternalDocs) then
-    FExternalDocs := TOpenAPIExternalDocs.Create;
+    SetOwned<TOpenAPIExternalDocs>(FExternalDocs, TOpenAPIExternalDocs.Create);
 
   FExternalDocs.Url := AURL;
   FExternalDocs.Description := ADescription;
 end;
 
 { TOpenAPIExample }
+
+procedure TOpenAPIExample.SetValue(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FValue, AValue);
+end;
 
 constructor TOpenAPIExample.Create;
 begin
@@ -2109,6 +2368,26 @@ begin
 end;
 
 { TOpenAPIMediaType }
+
+procedure TOpenAPIMediaType.SetSchema(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FSchema, AValue);
+end;
+
+procedure TOpenAPIMediaType.SetExample(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FExample, AValue);
+end;
+
+procedure TOpenAPIMediaType.SetExamples(const AValue: TOpenAPIExampleMap);
+begin
+  SetOwned<TOpenAPIExampleMap>(FExamples, AValue);
+end;
+
+procedure TOpenAPIMediaType.SetEncoding(const AValue: TOpenAPIEncodingMap);
+begin
+  SetOwned<TOpenAPIEncodingMap>(FEncoding, AValue);
+end;
 
 constructor TOpenAPIMediaType.Create;
 begin
@@ -2122,6 +2401,26 @@ end;
 
 { TOpenAPIHeader }
 
+procedure TOpenAPIHeader.SetSchema(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FSchema, AValue);
+end;
+
+procedure TOpenAPIHeader.SetExample(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FExample, AValue);
+end;
+
+procedure TOpenAPIHeader.SetExamples(const AValue: TOpenAPIExampleMap);
+begin
+  SetOwned<TOpenAPIExampleMap>(FExamples, AValue);
+end;
+
+procedure TOpenAPIHeader.SetContent(const AValue: TOpenAPIMediaTypeMap);
+begin
+  SetOwned<TOpenAPIMediaTypeMap>(FContent, AValue);
+end;
+
 constructor TOpenAPIHeader.Create;
 begin
   inherited Create;
@@ -2134,6 +2433,11 @@ end;
 
 { TOpenAPIEncoding }
 
+procedure TOpenAPIEncoding.SetHeaders(const AValue: TOpenAPIHeaderMap);
+begin
+  SetOwned<TOpenAPIHeaderMap>(FHeaders, AValue);
+end;
+
 constructor TOpenAPIEncoding.Create;
 begin
   inherited Create;
@@ -2142,6 +2446,26 @@ begin
 end;
 
 { TOpenAPIParameter }
+
+procedure TOpenAPIParameter.SetSchema(const AValue: TOpenAPISchema);
+begin
+  SetOwned<TOpenAPISchema>(FSchema, AValue);
+end;
+
+procedure TOpenAPIParameter.SetExamples(const AValue: TOpenAPIExampleMap);
+begin
+  SetOwned<TOpenAPIExampleMap>(FExamples, AValue);
+end;
+
+procedure TOpenAPIParameter.SetExample(const AValue: TOpenAPIAny);
+begin
+  SetOwned<TOpenAPIAny>(FExample, AValue);
+end;
+
+procedure TOpenAPIParameter.SetContent(const AValue: TOpenApiMediaTypeMap);
+begin
+  SetOwned<TOpenApiMediaTypeMap>(FContent, AValue);
+end;
 
 constructor TOpenAPIParameter.Create;
 begin
@@ -2216,6 +2540,11 @@ end;
 
 { TOpenAPIOAuthFlow }
 
+procedure TOpenAPIOAuthFlow.SetScopes(const AValue: TOpenAPIMap<string, string>);
+begin
+  SetOwned<TOpenAPIMap<string, string>>(FScopes, AValue);
+end;
+
 constructor TOpenAPIOAuthFlow.Create;
 begin
   inherited Create;
@@ -2230,6 +2559,26 @@ begin
 end;
 
 { TOpenAPIOAuthFlows }
+
+procedure TOpenAPIOAuthFlows.SetImplicit(const AValue: TOpenAPIOAuthFlow);
+begin
+  SetOwned<TOpenAPIOAuthFlow>(FImplicit, AValue);
+end;
+
+procedure TOpenAPIOAuthFlows.SetPassword(const AValue: TOpenAPIOAuthFlow);
+begin
+  SetOwned<TOpenAPIOAuthFlow>(FPassword, AValue);
+end;
+
+procedure TOpenAPIOAuthFlows.SetClientCredentials(const AValue: TOpenAPIOAuthFlow);
+begin
+  SetOwned<TOpenAPIOAuthFlow>(FClientCredentials, AValue);
+end;
+
+procedure TOpenAPIOAuthFlows.SetAuthorizationCode(const AValue: TOpenAPIOAuthFlow);
+begin
+  SetOwned<TOpenAPIOAuthFlow>(FAuthorizationCode, AValue);
+end;
 
 constructor TOpenAPIOAuthFlows.Create;
 begin
@@ -2260,6 +2609,11 @@ begin
 end;
 
 { TOpenAPISecurityScheme }
+
+procedure TOpenAPISecurityScheme.SetFlows(const AValue: TOpenAPIOAuthFlows);
+begin
+  SetOwned<TOpenAPIOAuthFlows>(FFlows, AValue);
+end;
 
 constructor TOpenAPISecurityScheme.Create;
 begin
@@ -2400,6 +2754,18 @@ begin
     TOpenAPIVersion.v310: Result := '3.1.0';
     TOpenAPIVersion.v311: Result := '3.1.1';
   end;
+end;
+
+{ TOpenAPIInfo }
+
+procedure TOpenAPIInfo.SetContact(const AValue: TOpenAPIContact);
+begin
+  SetOwned<TOpenAPIContact>(FContact, AValue);
+end;
+
+procedure TOpenAPIInfo.SetLicense(const AValue: TOpenAPILicense);
+begin
+  SetOwned<TOpenAPILicense>(FLicense, AValue);
 end;
 
 end.
