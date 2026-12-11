@@ -545,11 +545,8 @@ begin
   if (LAny = nil) or (AValue = nil) then
     Exit;
 
-  if AValue is TJSONString then
-    LAny.ValueFrom<string>(TJSONString(AValue).Value)
-  else if AValue is TJSONBool then
-    LAny.ValueFrom<Boolean>(TJSONBool(AValue).AsBoolean)
-  else if AValue is TJSONNumber then
+  // TJSONNumber descends from TJSONString up to Delphi 12: numbers are checked first
+  if AValue is TJSONNumber then
   begin
     // Keep integers as integers (a Double loses precision past 2^53 and changes the type)
     LText := TJSONNumber(AValue).Value;
@@ -563,6 +560,10 @@ begin
     else
       LAny.ValueFrom<Double>(TJSONNumber(AValue).AsDouble);
   end
+  else if AValue is TJSONString then
+    LAny.ValueFrom<string>(TJSONString(AValue).Value)
+  else if AValue is TJSONBool then
+    LAny.ValueFrom<Boolean>(TJSONBool(AValue).AsBoolean)
   else
     // Objects, arrays and null are kept as JSON
     LAny.SetJSONValue(AValue.Clone as TJSONValue);

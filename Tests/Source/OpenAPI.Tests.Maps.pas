@@ -12,12 +12,13 @@ unit OpenAPI.Tests.Maps;
 interface
 
 uses
-  System.SysUtils, System.Classes, System.JSON, DUnitX.TestFramework,
+  System.SysUtils, System.Classes, System.JSON, System.Generics.Collections, DUnitX.TestFramework,
 
   Neon.Core.Types,
   Neon.Core.Persistence,
   Neon.Core.Persistence.JSON,
 
+  OpenAPI.Model.Base,
   OpenAPI.Model.Classes,
   OpenAPI.Model.Schema,
 
@@ -25,8 +26,7 @@ uses
 
 type
   /// <summary>
-  ///   The owning maps (TOpenAPIModelMap): value ownership, and (Delphi 12+, where they're
-  ///   TOrderedDictionary) insertion order when written
+  ///   The owning maps (TOpenAPIModelMap): value ownership, and insertion order when written
   /// </summary>
   [TestFixture]
   [Category('maps')]
@@ -62,6 +62,44 @@ type
 
     [Test]
     procedure TestOrderAfterRemove;
+  end;
+
+  /// <summary>
+  ///   TOpenAPIOrderedDictionary, the base of every map: each way of reading it follows the insertion order
+  /// </summary>
+  [TestFixture]
+  [Category('maps')]
+  TTestOpenAPIOrderedDictionary = class(TObject)
+  private
+    FMap: TOpenAPIOrderedDictionary<string, Integer>;
+
+    /// <summary>
+    ///   "key=value,..." from the pair enumerator, then "|" and the same from Keys and Values, then from ToArray
+    /// </summary>
+    function Dump: string;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+
+    [Test]
+    procedure TestInsertionOrder;
+
+    [Test]
+    procedure TestSetValueKeepsPlace;
+
+    [Test]
+    procedure TestRemoveAndAddAgain;
+
+    [Test]
+    procedure TestExtract;
+
+    [Test]
+    procedure TestClear;
+
+    [Test]
+    procedure TestEnumerableView;
   end;
 
 implementation
@@ -228,7 +266,117 @@ begin
   end;
 end;
 
+{ TTestOpenAPIOrderedDictionary }
+
+procedure TTestOpenAPIOrderedDictionary.Setup;
+const
+  // More keys than the hash order would keep by chance
+  Keys: array[0..7] of string = ('zeta', 'alpha', 'mu', 'beta', 'omega', 'delta', 'kappa', 'gamma');
+var
+  LIndex: Integer;
+begin
+  FMap := TOpenAPIOrderedDictionary<string, Integer>.Create;
+  for LIndex := Low(Keys) to High(Keys) do
+    FMap.Add(Keys[LIndex], LIndex);
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TearDown;
+begin
+  FMap.Free;
+end;
+
+function TTestOpenAPIOrderedDictionary.Dump: string;
+var
+  LPair: TPair<string, Integer>;
+  LKey: string;
+  LValue: Integer;
+  LPairs, LKeys, LValues, LArray: TStringList;
+begin
+  LPairs := TStringList.Create;
+  LKeys := TStringList.Create;
+  LValues := TStringList.Create;
+  LArray := TStringList.Create;
+  try
+    for LPair in FMap do
+      LPairs.Add(LPair.Key + '=' + LPair.Value.ToString);
+    for LKey in FMap.Keys do
+      LKeys.Add(LKey);
+    for LValue in FMap.Values do
+      LValues.Add(LValue.ToString);
+    for LPair in FMap.ToArray do
+      LArray.Add(LPair.Key + '=' + LPair.Value.ToString);
+
+    // Every view must agree with the pairs
+    Assert.AreEqual(LPairs.CommaText, LArray.CommaText, 'ToArray');
+    Assert.AreEqual(string.Join(',', FMap.Keys.ToArray), LKeys.CommaText, 'Keys.ToArray');
+    Assert.AreEqual(FMap.Count, LKeys.Count, 'Keys');
+    Assert.AreEqual(FMap.Count, LValues.Count, 'Values');
+    Result := LPairs.CommaText;
+  finally
+    LArray.Free;
+    LValues.Free;
+    LKeys.Free;
+    LPairs.Free;
+  end;
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TestInsertionOrder;
+begin
+  Assert.AreEqual('zeta=0,alpha=1,mu=2,beta=3,omega=4,delta=5,kappa=6,gamma=7', Dump);
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TestSetValueKeepsPlace;
+begin
+  FMap['mu'] := 20;
+  FMap.AddOrSetValue('zeta', 10);
+  Assert.AreEqual('zeta=10,alpha=1,mu=20,beta=3,omega=4,delta=5,kappa=6,gamma=7', Dump);
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TestRemoveAndAddAgain;
+begin
+  FMap.Remove('alpha');
+  FMap.Remove('gamma');
+  FMap.Remove('missing');
+  FMap.Add('alpha', 9);
+  Assert.AreEqual('zeta=0,mu=2,beta=3,omega=4,delta=5,kappa=6,alpha=9', Dump);
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TestExtract;
+begin
+  Assert.AreEqual(4, FMap.ExtractPair('omega').Value);
+  Assert.AreEqual('zeta=0,alpha=1,mu=2,beta=3,delta=5,kappa=6,gamma=7', Dump);
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TestClear;
+begin
+  FMap.Clear;
+  Assert.AreEqual('', Dump);
+  FMap.Add('b', 1);
+  FMap.Add('a', 2);
+  Assert.AreEqual('b=1,a=2', Dump);
+
+  // The last key removed
+  FMap.Remove('b');
+  FMap.Remove('a');
+  Assert.AreEqual('', Dump);
+end;
+
+procedure TTestOpenAPIOrderedDictionary.TestEnumerableView;
+var
+  LEnumerable: TEnumerable<TPair<string, Integer>>;
+  LPair: TPair<string, Integer>;
+  LKeys: string;
+begin
+  // Through the TEnumerable view too (DoGetEnumerator)
+  LEnumerable := FMap;
+  LKeys := '';
+  for LPair in LEnumerable do
+    LKeys := LKeys + LPair.Key + ',';
+  Assert.AreEqual('zeta,alpha,mu,beta,omega,delta,kappa,gamma,', LKeys);
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TTestOpenAPIMaps);
+  TDUnitX.RegisterTestFixture(TTestOpenAPIOrderedDictionary);
 
 end.

@@ -297,7 +297,7 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/responses/Error"}',
-      JSONAt(LJSON, ['paths', '/a', 'get', 'responses', 'default']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'get', 'responses', 'default'])));
   finally
     LJSON.Free;
   end;
@@ -316,7 +316,7 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/requestBodies/Body"}',
-      JSONAt(LJSON, ['paths', '/a', 'post', 'requestBody']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'post', 'requestBody'])));
   finally
     LJSON.Free;
   end;
@@ -355,7 +355,7 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/headers/Rate"}',
-      JSONAt(LJSON, ['paths', '/a', 'get', 'responses', '200', 'headers', 'X-Rate']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'get', 'responses', '200', 'headers', 'X-Rate'])));
   finally
     LJSON.Free;
   end;
@@ -372,7 +372,8 @@ begin
 
   LJSON := Save;
   try
-    Assert.AreEqual('{"$ref":"#/components/pathItems/PingItem"}', JSONAt(LJSON, ['webhooks', 'ping']).ToJSON);
+    Assert.AreEqual('{"$ref":"#/components/pathItems/PingItem"}',
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['webhooks', 'ping'])));
   finally
     LJSON.Free;
   end;
@@ -515,9 +516,9 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/parameters/Id","description":"Local"}',
-      JSONAt(LJSON, ['paths', '/a', 'get', 'parameters', '0']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'get', 'parameters', '0'])));
     Assert.AreEqual('{"$ref":"#/components/responses/Ok","summary":"S","description":"D"}',
-      JSONAt(LJSON, ['paths', '/a', 'get', 'responses', '200']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'get', 'responses', '200'])));
   finally
     LJSON.Free;
   end;
@@ -537,7 +538,7 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/parameters/Id","description":"Overrides the component''s description"}',
-      JSONAt(LJSON, ['paths', '/a', 'parameters', '0']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'parameters', '0'])));
   finally
     LJSON.Free;
   end;
@@ -555,7 +556,7 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/parameters/Id"}',
-      JSONAt(LJSON, ['paths', '/a', 'get', 'parameters', '0']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['paths', '/a', 'get', 'parameters', '0'])));
   finally
     LJSON.Free;
   end;
@@ -576,7 +577,7 @@ begin
   LJSON := Save;
   try
     Assert.AreEqual('{"$ref":"#/components/pathItems/Ping","summary":"PS","description":"PD"}',
-      JSONAt(LJSON, ['webhooks', 'ping']).ToJSON);
+      TOpenAPITestUtils.JSONText(JSONAt(LJSON, ['webhooks', 'ping'])));
   finally
     LJSON.Free;
   end;

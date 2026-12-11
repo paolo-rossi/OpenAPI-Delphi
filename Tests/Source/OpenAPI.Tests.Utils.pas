@@ -35,7 +35,18 @@ type
     class procedure DeserializeIntoSchema(const AJSON: string; ASchema: TOpenAPISchema);
 
     /// <summary>
-    ///   JSON equality that ignores the order of object members (array order matters) and how a number is written
+    ///   AValue.ToJSON with "/" written as "/": Delphi 11 writes it as "\/"
+    /// </summary>
+    class function JSONText(AValue: TJSONValue): string;
+
+    /// <summary>
+    ///   Turns each "\/" escape of a JSON text back into "/", leaving the other escapes as they are
+    /// </summary>
+    class function UnescapeSlashes(const AJSON: string): string;
+
+    /// <summary>
+    ///   JSON equality that ignores the order of object members (array order matters), how a number is written and
+    ///   the class of a boolean (Delphi 11 parses TJSONTrue/TJSONFalse, Neon writes TJSONBool)
     /// </summary>
     class function SameJSON(A, B: TJSONValue): Boolean;
 
@@ -59,12 +70,46 @@ end;
 
 class function TOpenAPITestUtils.SerializeDocument(ADocument: TOpenAPIDocument): string;
 begin
-  Result := TNeon.ObjectToJSONString(ADocument, Config);
+  Result := UnescapeSlashes(TNeon.ObjectToJSONString(ADocument, Config));
 end;
 
 class function TOpenAPITestUtils.SerializeSchema(ASchema: TOpenAPISchema): string;
 begin
-  Result := TNeon.ObjectToJSONString(ASchema, Config);
+  Result := UnescapeSlashes(TNeon.ObjectToJSONString(ASchema, Config));
+end;
+
+class function TOpenAPITestUtils.JSONText(AValue: TJSONValue): string;
+begin
+  Result := UnescapeSlashes(AValue.ToJSON);
+end;
+
+class function TOpenAPITestUtils.UnescapeSlashes(const AJSON: string): string;
+var
+  LBuilder: TStringBuilder;
+  LIndex: Integer;
+begin
+  LBuilder := TStringBuilder.Create(Length(AJSON));
+  try
+    LIndex := 1;
+    while LIndex <= Length(AJSON) do
+    begin
+      if (AJSON[LIndex] = '\') and (LIndex < Length(AJSON)) then
+      begin
+        if AJSON[LIndex + 1] <> '/' then
+          LBuilder.Append(AJSON[LIndex]);
+        LBuilder.Append(AJSON[LIndex + 1]);
+        Inc(LIndex, 2);
+      end
+      else
+      begin
+        LBuilder.Append(AJSON[LIndex]);
+        Inc(LIndex);
+      end;
+    end;
+    Result := LBuilder.ToString;
+  finally
+    LBuilder.Free;
+  end;
 end;
 
 class procedure TOpenAPITestUtils.DeserializeIntoDocument(const AJSON: string; ADocument: TOpenAPIDocument);
@@ -107,11 +152,18 @@ begin
     Exit(True);
   end;
 
-  // The same number however it's written (a Double member writes 10 back as 10.0)
-  if (A is TJSONNumber) and (B is TJSONNumber) then
-    Exit(TJSONNumber(A).AsDouble = TJSONNumber(B).AsDouble);
+  // The same number however it's written (a Double member writes 10 back as 10.0). Numbers first: up to Delphi 12
+  // TJSONNumber descends from TJSONString
+  if (A is TJSONNumber) or (B is TJSONNumber) then
+    Exit((A is TJSONNumber) and (B is TJSONNumber) and (TJSONNumber(A).AsDouble = TJSONNumber(B).AsDouble));
 
-  Result := (A.ClassType = B.ClassType) and (A.ToJSON = B.ToJSON);
+  if (A is TJSONBool) or (B is TJSONBool) then
+    Exit((A is TJSONBool) and (B is TJSONBool) and (TJSONBool(A).AsBoolean = TJSONBool(B).AsBoolean));
+
+  if (A is TJSONString) or (B is TJSONString) then
+    Exit((A is TJSONString) and (B is TJSONString) and (A.Value = B.Value));
+
+  Result := (A is TJSONNull) and (B is TJSONNull);
 end;
 
 class function TOpenAPITestUtils.Subtree(ARoot: TJSONValue; const APath: array of string): TJSONValue;

@@ -93,6 +93,44 @@ uses
   OpenAPI.Core.Exceptions,
   OpenAPI.Neon.Serializers;
 
+{$IF RTLVersion < 36}
+/// <summary>
+///   Delphi 11 and earlier write "/" as "\/" in JSON strings: valid, but a document full of "#\/components\/schemas"
+///   is hard to read. Turns each "\/" escape back into "/", leaving the other escapes ("\\" included) as they are
+/// </summary>
+function UnescapeSlashes(const AJSON: string): string;
+var
+  LBuilder: TStringBuilder;
+  LIndex: Integer;
+begin
+  if not AJSON.Contains('\/') then
+    Exit(AJSON);
+
+  LBuilder := TStringBuilder.Create(Length(AJSON));
+  try
+    LIndex := 1;
+    while LIndex <= Length(AJSON) do
+    begin
+      if (AJSON[LIndex] = '\') and (LIndex < Length(AJSON)) then
+      begin
+        if AJSON[LIndex + 1] <> '/' then
+          LBuilder.Append(AJSON[LIndex]);
+        LBuilder.Append(AJSON[LIndex + 1]);
+        Inc(LIndex, 2);
+      end
+      else
+      begin
+        LBuilder.Append(AJSON[LIndex]);
+        Inc(LIndex);
+      end;
+    end;
+    Result := LBuilder.ToString;
+  finally
+    LBuilder.Free;
+  end;
+end;
+{$ENDIF}
+
 var
   /// <summary>
   ///   The configuration every call uses: built at unit initialization, never changed
@@ -201,6 +239,9 @@ begin
   LJSON := ToJSON(ADocument);
   try
     Result := TNeon.Print(LJSON, APretty);
+    {$IF RTLVersion < 36}
+    Result := UnescapeSlashes(Result);
+    {$ENDIF}
   finally
     LJSON.Free;
   end;

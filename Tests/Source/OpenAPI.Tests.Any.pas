@@ -173,7 +173,7 @@ begin
     if LValue = nil then
       Result := '<missing>'
     else
-      Result := LValue.ToJSON;
+      Result := TOpenAPITestUtils.JSONText(LValue);
   finally
     LJSON.Free;
   end;
@@ -339,10 +339,11 @@ begin
       Assert.AreEqual('', FErrors.Text, 'Neon logged errors');
       LMediaType := LOut.FindValue('paths./a.get.responses.200.content.application/json');
       Assert.IsNotNull(LMediaType);
-      Assert.AreEqual('{"items":[]}', TJSONObject(LMediaType).Values['example'].ToJSON);
+      Assert.AreEqual('{"items":[]}', TOpenAPITestUtils.JSONText(TJSONObject(LMediaType).Values['example']));
       Assert.AreEqual('{"cursor":"abc"}',
-        TJSONObject(TJSONObject(TJSONObject(LMediaType).Values['examples']).Values['first']).Values['value'].ToJSON);
-      Assert.AreEqual('{"cursor":""}', LOut.FindValue('components.examples.Cursor.value').ToJSON);
+        TOpenAPITestUtils.JSONText(
+          TJSONObject(TJSONObject(TJSONObject(LMediaType).Values['examples']).Values['first']).Values['value']));
+      Assert.AreEqual('{"cursor":""}', TOpenAPITestUtils.JSONText(LOut.FindValue('components.examples.Cursor.value')));
     finally
       LOut.Free;
     end;
@@ -398,9 +399,9 @@ begin
       Assert.AreEqual('', FErrors.Text, 'Neon logged errors while writing');
       LExamples := LOut.FindValue('paths./a.get.parameters[0].examples') as TJSONObject;
       Assert.IsNotNull(LExamples);
-      Assert.AreEqual('{"summary":"S","value":1}', LExamples.Values['small'].ToJSON);
-      Assert.AreEqual('{"$ref":"#/components/examples/Big"}', LExamples.Values['ref'].ToJSON);
-      Assert.AreEqual('{"one":{"value":"x"}}', LOut.FindValue('components.parameters.P.examples').ToJSON);
+      Assert.AreEqual('{"summary":"S","value":1}', TOpenAPITestUtils.JSONText(LExamples.Values['small']));
+      Assert.AreEqual('{"$ref":"#/components/examples/Big"}', TOpenAPITestUtils.JSONText(LExamples.Values['ref']));
+      Assert.AreEqual('{"one":{"value":"x"}}', TOpenAPITestUtils.JSONText(LOut.FindValue('components.parameters.P.examples')));
     finally
       LOut.Free;
     end;

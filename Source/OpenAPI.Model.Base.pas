@@ -21,10 +21,6 @@ uses
   OpenAPI.Core.Exceptions,
   OpenAPI.Model.Reference;
 
-{$IF RTLVersion < 36}
-  {$MESSAGE FATAL 'OpenAPI-Delphi needs Delphi 12 Athens or later (TOrderedDictionary keeps the document order)'}
-{$ENDIF}
-
 type
   /// <summary>
   ///   Called for each item of a container: AKey is the map key, or the index in a list
@@ -154,20 +150,120 @@ type
   end;
 
   /// <summary>
-  ///   Map that keeps the insertion order, so a document is written with its keys in the order they were read or
-  ///   added. Doesn't own its values: for plain values (strings, arrays...). Still a TDictionary, so code written
-  ///   against TDictionary keeps working
+  ///   Dictionary that keeps the insertion order: for-in, Keys, Values and ToArray list the pairs in the order they
+  ///   were added (setting the value of an existing key keeps its place). Works on every Delphi version, unlike the
+  ///   RTL TOrderedDictionary (Delphi 12). It is a TDictionary, but code that sees it as a TDictionary enumerates it
+  ///   in hash order
   /// </summary>
-  TOpenAPIMap<K, V> = class(TOrderedDictionary<K, V>)
+  TOpenAPIOrderedDictionary<K, V> = class(TDictionary<K, V>)
+  public type
+    TOrderedPairEnumerator = class(TEnumerator<TPair<K, V>>)
+    private
+      FMap: TOpenAPIOrderedDictionary<K, V>;
+      FIndex: Integer;
+      function GetCurrent: TPair<K, V>;
+    protected
+      function DoGetCurrent: TPair<K, V>; override;
+      function DoMoveNext: Boolean; override;
+    public
+      constructor Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+      function MoveNext: Boolean; reintroduce;
+      property Current: TPair<K, V> read GetCurrent;
+    end;
+
+    TOrderedKeyEnumerator = class(TEnumerator<K>)
+    private
+      FMap: TOpenAPIOrderedDictionary<K, V>;
+      FIndex: Integer;
+      function GetCurrent: K;
+    protected
+      function DoGetCurrent: K; override;
+      function DoMoveNext: Boolean; override;
+    public
+      constructor Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+      function MoveNext: Boolean; reintroduce;
+      property Current: K read GetCurrent;
+    end;
+
+    TOrderedValueEnumerator = class(TEnumerator<V>)
+    private
+      FMap: TOpenAPIOrderedDictionary<K, V>;
+      FIndex: Integer;
+      function GetCurrent: V;
+    protected
+      function DoGetCurrent: V; override;
+      function DoMoveNext: Boolean; override;
+    public
+      constructor Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+      function MoveNext: Boolean; reintroduce;
+      property Current: V read GetCurrent;
+    end;
+
+    TOrderedKeyCollection = class(TEnumerable<K>)
+    private
+      FMap: TOpenAPIOrderedDictionary<K, V>;
+      function GetCount: Integer;
+    protected
+      function DoGetEnumerator: TEnumerator<K>; override;
+    public
+      constructor Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+      function GetEnumerator: TOrderedKeyEnumerator; reintroduce;
+      function ToArray: TArray<K>; override;
+      property Count: Integer read GetCount;
+    end;
+
+    TOrderedValueCollection = class(TEnumerable<V>)
+    private
+      FMap: TOpenAPIOrderedDictionary<K, V>;
+      function GetCount: Integer;
+    protected
+      function DoGetEnumerator: TEnumerator<V>; override;
+    public
+      constructor Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+      function GetEnumerator: TOrderedValueEnumerator; reintroduce;
+      function ToArray: TArray<V>; override;
+      property Count: Integer read GetCount;
+    end;
+  private
+    FOrder: TList<K>;
+    FKeyCollection: TOrderedKeyCollection;
+    FValueCollection: TOrderedValueCollection;
+    function GetOrder: TList<K>;
+    function GetOrderedKeys: TOrderedKeyCollection;
+    function GetOrderedValues: TOrderedValueCollection;
+    function GetPair(AIndex: Integer): TPair<K, V>;
+  protected
+    procedure KeyNotify(const Key: K; Action: TCollectionNotification); override;
+    function DoGetEnumerator: TEnumerator<TPair<K, V>>; override;
   public
     destructor Destroy; override;
+
+    function GetEnumerator: TOrderedPairEnumerator; reintroduce;
+    function ToArray: TArray<TPair<K, V>>; reintroduce;
+
+    /// <summary>
+    ///   The keys, in insertion order
+    /// </summary>
+    property Keys: TOrderedKeyCollection read GetOrderedKeys;
+
+    /// <summary>
+    ///   The values, in the order of their keys
+    /// </summary>
+    property Values: TOrderedValueCollection read GetOrderedValues;
+  end;
+
+  /// <summary>
+  ///   Map that keeps the insertion order, so a document is written with its keys in the order they were read or
+  ///   added. Doesn't own its values: for plain values (strings, arrays...)
+  /// </summary>
+  TOpenAPIMap<K, V> = class(TOpenAPIOrderedDictionary<K, V>)
   end;
 
   /// <summary>
   ///   Value-owned map that keeps the insertion order, so a document is written with its paths, schemas,
   ///   responses... in the order they were read or added
   /// </summary>
-  TOpenAPIOwnedMap<K, V> = class(TOrderedDictionary<K, V>, IOpenAPIContainer)
+  TOpenAPIOwnedMap<K, V> = class(TOpenAPIOrderedDictionary<K, V>, IOpenAPIContainer)
   protected
     procedure ValueNotify(const Value: V; Action: TCollectionNotification); override;
     function QueryInterface(const IID: TGUID; out Obj): HResult; stdcall;
@@ -175,7 +271,6 @@ type
     function _Release: Integer; stdcall;
   public
     constructor Create;
-    destructor Destroy; override;
 
     /// <summary>
     ///   IOpenAPIContainer: the values that are objects, keyed by their key, in insertion order
@@ -367,13 +462,229 @@ begin
   Result := -1;
 end;
 
-{ TOpenAPIMap<K, V> }
+{ TOpenAPIOrderedDictionary<K, V> }
 
-destructor TOpenAPIMap<K, V>.Destroy;
+destructor TOpenAPIOrderedDictionary<K, V>.Destroy;
 begin
-  // See TOpenAPIOwnedMap.Destroy
-  Clear;
   inherited;
+  FValueCollection.Free;
+  FKeyCollection.Free;
+  FOrder.Free;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.GetOrder: TList<K>;
+begin
+  // Created on first use: the inherited constructors can add pairs before this class could create it
+  if not Assigned(FOrder) then
+    FOrder := TList<K>.Create;
+  Result := FOrder;
+end;
+
+procedure TOpenAPIOrderedDictionary<K, V>.KeyNotify(const Key: K; Action: TCollectionNotification);
+begin
+  inherited;
+  case Action of
+    cnAdded:
+      GetOrder.Add(Key);
+    cnRemoved, cnExtracted:
+      // Clear sets Count to 0 before notifying each key: the whole order goes at once, not key by key
+      if Count = 0 then
+        GetOrder.Clear
+      else
+        GetOrder.Remove(Key);
+  end;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.GetPair(AIndex: Integer): TPair<K, V>;
+begin
+  Result.Key := FOrder[AIndex];
+  Result.Value := Items[Result.Key];
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.DoGetEnumerator: TEnumerator<TPair<K, V>>;
+begin
+  Result := GetEnumerator;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.GetEnumerator: TOrderedPairEnumerator;
+begin
+  Result := TOrderedPairEnumerator.Create(Self);
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.ToArray: TArray<TPair<K, V>>;
+var
+  LIndex: Integer;
+begin
+  SetLength(Result, Count);
+  for LIndex := 0 to Count - 1 do
+    Result[LIndex] := GetPair(LIndex);
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.GetOrderedKeys: TOrderedKeyCollection;
+begin
+  if not Assigned(FKeyCollection) then
+    FKeyCollection := TOrderedKeyCollection.Create(Self);
+  Result := FKeyCollection;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.GetOrderedValues: TOrderedValueCollection;
+begin
+  if not Assigned(FValueCollection) then
+    FValueCollection := TOrderedValueCollection.Create(Self);
+  Result := FValueCollection;
+end;
+
+{ TOpenAPIOrderedDictionary<K, V>.TOrderedPairEnumerator }
+
+constructor TOpenAPIOrderedDictionary<K, V>.TOrderedPairEnumerator.Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+begin
+  inherited Create;
+  FMap := AMap;
+  FMap.GetOrder;
+  FIndex := -1;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedPairEnumerator.GetCurrent: TPair<K, V>;
+begin
+  Result := FMap.GetPair(FIndex);
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedPairEnumerator.DoGetCurrent: TPair<K, V>;
+begin
+  Result := GetCurrent;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedPairEnumerator.MoveNext: Boolean;
+begin
+  Inc(FIndex);
+  Result := FIndex < FMap.Count;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedPairEnumerator.DoMoveNext: Boolean;
+begin
+  Result := MoveNext;
+end;
+
+{ TOpenAPIOrderedDictionary<K, V>.TOrderedKeyEnumerator }
+
+constructor TOpenAPIOrderedDictionary<K, V>.TOrderedKeyEnumerator.Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+begin
+  inherited Create;
+  FMap := AMap;
+  FMap.GetOrder;
+  FIndex := -1;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyEnumerator.GetCurrent: K;
+begin
+  Result := FMap.FOrder[FIndex];
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyEnumerator.DoGetCurrent: K;
+begin
+  Result := GetCurrent;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyEnumerator.MoveNext: Boolean;
+begin
+  Inc(FIndex);
+  Result := FIndex < FMap.Count;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyEnumerator.DoMoveNext: Boolean;
+begin
+  Result := MoveNext;
+end;
+
+{ TOpenAPIOrderedDictionary<K, V>.TOrderedValueEnumerator }
+
+constructor TOpenAPIOrderedDictionary<K, V>.TOrderedValueEnumerator.Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+begin
+  inherited Create;
+  FMap := AMap;
+  FMap.GetOrder;
+  FIndex := -1;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueEnumerator.GetCurrent: V;
+begin
+  Result := FMap.Items[FMap.FOrder[FIndex]];
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueEnumerator.DoGetCurrent: V;
+begin
+  Result := GetCurrent;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueEnumerator.MoveNext: Boolean;
+begin
+  Inc(FIndex);
+  Result := FIndex < FMap.Count;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueEnumerator.DoMoveNext: Boolean;
+begin
+  Result := MoveNext;
+end;
+
+{ TOpenAPIOrderedDictionary<K, V>.TOrderedKeyCollection }
+
+constructor TOpenAPIOrderedDictionary<K, V>.TOrderedKeyCollection.Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+begin
+  inherited Create;
+  FMap := AMap;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyCollection.GetCount: Integer;
+begin
+  Result := FMap.Count;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyCollection.DoGetEnumerator: TEnumerator<K>;
+begin
+  Result := GetEnumerator;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyCollection.GetEnumerator: TOrderedKeyEnumerator;
+begin
+  Result := TOrderedKeyEnumerator.Create(FMap);
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedKeyCollection.ToArray: TArray<K>;
+begin
+  Result := FMap.GetOrder.ToArray;
+end;
+
+{ TOpenAPIOrderedDictionary<K, V>.TOrderedValueCollection }
+
+constructor TOpenAPIOrderedDictionary<K, V>.TOrderedValueCollection.Create(AMap: TOpenAPIOrderedDictionary<K, V>);
+begin
+  inherited Create;
+  FMap := AMap;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueCollection.GetCount: Integer;
+begin
+  Result := FMap.Count;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueCollection.DoGetEnumerator: TEnumerator<V>;
+begin
+  Result := GetEnumerator;
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueCollection.GetEnumerator: TOrderedValueEnumerator;
+begin
+  Result := TOrderedValueEnumerator.Create(FMap);
+end;
+
+function TOpenAPIOrderedDictionary<K, V>.TOrderedValueCollection.ToArray: TArray<V>;
+var
+  LIndex: Integer;
+begin
+  SetLength(Result, FMap.Count);
+  for LIndex := 0 to FMap.Count - 1 do
+    Result[LIndex] := FMap.Items[FMap.FOrder[LIndex]];
 end;
 
 { TOpenAPIOwnedMap<K, V> }
@@ -381,14 +692,6 @@ end;
 constructor TOpenAPIOwnedMap<K, V>.Create;
 begin
   inherited Create;
-end;
-
-destructor TOpenAPIOwnedMap<K, V>.Destroy;
-begin
-  // TOrderedDictionary.Clear empties the key list first: without it, each key removed by the
-  // inherited destructor is searched in the key list (quadratic on large maps)
-  Clear;
-  inherited;
 end;
 
 procedure TOpenAPIOwnedMap<K, V>.ValueNotify(const Value: V; Action: TCollectionNotification);
