@@ -53,13 +53,18 @@ The latest changes break some code written for earlier versions, and change some
 - `TOpenAPILink.Parameters` and `TOpenAPILink.RequestBody` now hold any JSON value (`TOpenAPIAnyMap`, `TOpenAPIAny`). `TOpenAPILink.Server` is nil until set: use `SetServer`
 - `TOpenAPISchema.AdditionalPropertiesAllowed` is now a shortcut for a boolean `AdditionalProperties`. It's written as `"additionalProperties"`, no longer as the non-standard `"additionalPropertiesAllowed"`, and setting it replaces any schema in `AdditionalProperties`
 - Unknown schema keywords are now kept in `TOpenAPISchema.AdditionalKeywords` and written back, instead of being dropped
+- Delphi 12 Athens or later is required: Delphi 10.2 to 11 are no longer supported, and the package moved to `Packages/12AndLater`
+- `TOpenAPIDiscriminator.Mapping` and `TOpenAPIOAuthFlow.Scopes` are now `TOpenAPIMap<string, string>`, and `TOpenAPISecurityRequirement` descends from it. These are still `TDictionary`s, but keep the document order. Only assigning your own `TDictionary` to these properties no longer compiles
+- Whole numbers in `NullDouble` members (`maximum`, `minimum`, `multipleOf`...) are written as `10`, no longer as `10.0`
 - An OpenAPI 3.0 document is upgraded to 3.1 on load, so saving it writes a 3.1 document
 - A JSON value of the wrong type for a boolean or numeric member is logged to Neon's error log and left unset, instead of raising `EInvalidCast`
 
 See [Docs/Breaking-changes.md](Docs/Breaking-changes.md) for the details and before/after code.
 
 ## Delphi Compatibility
-This library has been tested with **Delphi 12 Athens**, **Delphi 11 Alexandria**, **Delphi 10.4 Sydney**, **Delphi 10.3 Rio**, **Delphi 10.2 Tokyo**.
+This library requires **Delphi 12 Athens** or later, and is tested with **Delphi 13 Florence**. It uses `TOrderedDictionary` (new in Delphi 12) so that a document keeps the order of its paths, schemas, properties and other maps when it's loaded and saved.
+
+The package is `Packages/12AndLater/OpenAPI.dproj`. Delphi 11 Alexandria and older are no longer supported: use an earlier release of the library with those versions.
 
 
 ## Todo

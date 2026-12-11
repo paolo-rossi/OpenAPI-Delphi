@@ -31,7 +31,7 @@ type
   TOpenAPIDiscriminator = class
   private
     FPropertyName: NullString;
-    FMapping: TDictionary<string, string>;
+    FMapping: TOpenAPIMap<string, string>;
   public
     constructor Create;
     destructor Destroy; override;
@@ -45,7 +45,7 @@ type
     /// An object to hold mappings between payload values and schema names or references.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Mapping: TDictionary<string, string> read FMapping write FMapping;
+    property Mapping: TOpenAPIMap<string, string> read FMapping write FMapping;
   end;
 
   /// <summary>
@@ -544,7 +544,7 @@ implementation
 
 constructor TOpenAPIDiscriminator.Create;
 begin
-  FMapping := TDictionary<string, string>.Create;
+  FMapping := TOpenAPIMap<string, string>.Create;
 end;
 
 destructor TOpenAPIDiscriminator.Destroy;

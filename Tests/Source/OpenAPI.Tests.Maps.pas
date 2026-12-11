@@ -54,7 +54,6 @@ type
     [Test]
     procedure TestExtractDoesNotFreeValue;
 
-{$IF RTLVersion >= 36}
     [Test]
     procedure TestReadOrderIsKept;
 
@@ -63,7 +62,6 @@ type
 
     [Test]
     procedure TestOrderAfterRemove;
-{$ENDIF}
   end;
 
 implementation
@@ -159,7 +157,6 @@ begin
   end;
 end;
 
-{$IF RTLVersion >= 36}
 procedure TTestOpenAPIMaps.TestReadOrderIsKept;
 const
   DocJSON =
@@ -230,7 +227,6 @@ begin
     LOut.Free;
   end;
 end;
-{$ENDIF}
 
 initialization
   TDUnitX.RegisterTestFixture(TTestOpenAPIMaps);

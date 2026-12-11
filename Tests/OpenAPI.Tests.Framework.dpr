@@ -41,7 +41,8 @@ uses
   OpenAPI.Tests.CallbacksLinks in 'Source\OpenAPI.Tests.CallbacksLinks.pas',
   OpenAPI.Tests.Upgrade in 'Source\OpenAPI.Tests.Upgrade.pas',
   OpenAPI.Tests.DocumentIO in 'Source\OpenAPI.Tests.DocumentIO.pas',
-  OpenAPI.Tests.SchemaIsEmpty in 'Source\OpenAPI.Tests.SchemaIsEmpty.pas';
+  OpenAPI.Tests.SchemaIsEmpty in 'Source\OpenAPI.Tests.SchemaIsEmpty.pas',
+  OpenAPI.Tests.TypeConsistency in 'Source\OpenAPI.Tests.TypeConsistency.pas';
 
 var
   runner : ITestRunner;

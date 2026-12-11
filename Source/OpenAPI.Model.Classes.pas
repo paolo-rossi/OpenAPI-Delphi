@@ -262,9 +262,17 @@ type
     FExamples: TOpenAPIExampleMap;
     FContent: TOpenApiMediaTypeMap;
     FExample: TOpenAPIAny;
+    function GetLocation: Nullable<TParameterLocation>;
+    procedure SetLocation(const AValue: Nullable<TParameterLocation>);
   public
     constructor Create; overload;
     constructor Create(const AName, ALocation: string); overload;
+    constructor Create(const AName: string; ALocation: TParameterLocation); overload;
+
+    /// <summary>
+    ///   The JSON name of a location ("query", "header", "path", "cookie")
+    /// </summary>
+    class function LocationName(ALocation: TParameterLocation): string; static;
 
     function GetHash: string;
   public
@@ -282,6 +290,13 @@ type
     /// </summary>
     [NeonProperty('in')]
     property In_: string read FIn_ write FIn_;
+
+    /// <summary>
+    ///   In_ as an enum, checked by the compiler. Null when In_ is empty or holds a location the enum doesn't know
+    ///   (e.g. one from a newer OpenAPI version): In_ keeps it as text, so it isn't lost when the document is saved
+    /// </summary>
+    [NeonIgnore]
+    property Location: Nullable<TParameterLocation> read GetLocation write SetLocation;
 
     /// <summary>
     /// A brief description of the parameter. This could contain examples of use.
@@ -895,7 +910,7 @@ type
     FAuthorizationUrl: string;
     FTokenUrl: string;
     FRefreshUrl: NullString;
-    FScopes: TDictionary<string, string>;
+    FScopes: TOpenAPIMap<string, string>;
   public
     constructor Create;
   public
@@ -920,7 +935,7 @@ type
     /// REQUIRED. A map between the scope name and a short description for it.
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Scopes: TDictionary<string, string> read FScopes write FScopes;
+    property Scopes: TOpenAPIMap<string, string> read FScopes write FScopes;
   end;
 
   TOpenAPIOAuthFlows = class(TOpenAPIExtensible)
@@ -1028,7 +1043,10 @@ type
   end;
 
   TOpenAPISecuritySchemeMap = class(TOpenAPIModelMap<TOpenAPISecurityScheme>);
-  TOpenAPISecurityRequirement = class(TDictionary<string, TArray<string>>);
+  /// <summary>
+  ///   Security Requirement Object: scheme name -> scopes (or roles). Keeps the document order
+  /// </summary>
+  TOpenAPISecurityRequirement = class(TOpenAPIMap<string, TArray<string>>);
 
   TOpenAPISecurityRequirements = class(TOpenAPIModelList<TOpenAPISecurityRequirement>)
   private
@@ -1072,7 +1090,8 @@ type
     procedure AddTag(const AName: string);
     function AddResponse(ACode: Integer): TOpenAPIResponse; overload;
     function AddResponse(const AName: string): TOpenAPIResponse; overload;
-    function AddParameter(const AName, ALocation: string): TOpenAPIParameter;
+    function AddParameter(const AName, ALocation: string): TOpenAPIParameter; overload;
+    function AddParameter(const AName: string; ALocation: TParameterLocation): TOpenAPIParameter; overload;
 
     /// <summary>
     ///   Adds a callback (fill it with AddPathItem), or returns the existing one with that name
@@ -1254,7 +1273,8 @@ type
     function SchemaExists(const AKeyName: string): Boolean;
     function AddSchema(const AKeyName: string): TOpenAPISchema;
     function AddResponse(const AKeyName, ADescription: string): TOpenAPIResponse;
-    function AddParameter(const AKeyName, AName, ALocation: string): TOpenAPIparameter;
+    function AddParameter(const AKeyName, AName, ALocation: string): TOpenAPIParameter; overload;
+    function AddParameter(const AKeyName, AName: string; ALocation: TParameterLocation): TOpenAPIParameter; overload;
     function AddPathItem(const AKeyName: string): TOpenAPIPathItem;
 
     /// <summary>
@@ -1351,7 +1371,8 @@ type
   public
     function AddOperation(const AType: TOperationType): TOpenAPIOperation;
     function AddServer(const AURL, ADescription: string): TOpenAPIServer;
-    function AddParameter(const AName, ALocation: string): TOpenAPIParameter;
+    function AddParameter(const AName, ALocation: string): TOpenAPIParameter; overload;
+    function AddParameter(const AName: string; ALocation: TParameterLocation): TOpenAPIParameter; overload;
     procedure SetPathItemReference(const AReference: string);
   public
     /// <summary>
@@ -1598,7 +1619,13 @@ end;
 
 { TOpenAPIComponents }
 
-function TOpenAPIComponents.AddParameter(const AKeyName, AName, ALocation: string): TOpenAPIparameter;
+function TOpenAPIComponents.AddParameter(const AKeyName, AName: string;
+  ALocation: TParameterLocation): TOpenAPIParameter;
+begin
+  Result := AddParameter(AKeyName, AName, TOpenAPIParameter.LocationName(ALocation));
+end;
+
+function TOpenAPIComponents.AddParameter(const AKeyName, AName, ALocation: string): TOpenAPIParameter;
 begin
   if not FParameters.TryGetValue(AKeyName, Result) then
   begin
@@ -1881,6 +1908,11 @@ begin
   end;
 end;
 
+function TOpenAPIPathItem.AddParameter(const AName: string; ALocation: TParameterLocation): TOpenAPIParameter;
+begin
+  Result := AddParameter(AName, TOpenAPIParameter.LocationName(ALocation));
+end;
+
 function TOpenAPIPathItem.AddParameter(const AName, ALocation: string): TOpenAPIParameter;
 begin
   Result := FParameters.FindParam(AName, ALocation);
@@ -1923,6 +1955,11 @@ begin
     Result := TOpenAPICallback.Create;
     FCallbacks.Add(AName, Result);
   end;
+end;
+
+function TOpenAPIOperation.AddParameter(const AName: string; ALocation: TParameterLocation): TOpenAPIParameter;
+begin
+  Result := AddParameter(AName, TOpenAPIParameter.LocationName(ALocation));
 end;
 
 function TOpenAPIOperation.AddParameter(const AName, ALocation: string): TOpenAPIParameter;
@@ -2097,6 +2134,37 @@ begin
   FIn_ := ALocation;
 end;
 
+constructor TOpenAPIParameter.Create(const AName: string; ALocation: TParameterLocation);
+begin
+  Create(AName, LocationName(ALocation));
+end;
+
+class function TOpenAPIParameter.LocationName(ALocation: TParameterLocation): string;
+const
+  // Same names as the NeonEnumNames of TParameterLocation
+  Names: array[TParameterLocation] of string = ('query', 'header', 'path', 'cookie');
+begin
+  Result := Names[ALocation];
+end;
+
+function TOpenAPIParameter.GetLocation: Nullable<TParameterLocation>;
+var
+  LLocation: TParameterLocation;
+begin
+  Result := nil;
+  for LLocation := Low(TParameterLocation) to High(TParameterLocation) do
+    if LocationName(LLocation) = FIn_ then
+      Exit(LLocation);
+end;
+
+procedure TOpenAPIParameter.SetLocation(const AValue: Nullable<TParameterLocation>);
+begin
+  if AValue.HasValue then
+    FIn_ := LocationName(AValue.Value)
+  else
+    FIn_ := '';
+end;
+
 function TOpenAPIParameter.GetHash: string;
 begin
   Result := FName + '#' + FIn_;
@@ -2126,7 +2194,7 @@ constructor TOpenAPIOAuthFlow.Create;
 begin
   inherited Create;
 
-  FScopes := CreateSubObject<TDictionary<string, string>>;
+  FScopes := CreateSubObject<TOpenAPIMap<string, string>>;
 end;
 
 { TOpenAPIOAuthFlows }

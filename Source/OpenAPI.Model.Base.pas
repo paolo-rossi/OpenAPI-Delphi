@@ -21,6 +21,10 @@ uses
   OpenAPI.Core.Exceptions,
   OpenAPI.Model.Reference;
 
+{$IF RTLVersion < 36}
+  {$MESSAGE FATAL 'OpenAPI-Delphi needs Delphi 12 Athens or later (TOrderedDictionary keeps the document order)'}
+{$ENDIF}
+
 type
   /// <summary>
   /// Base class for OpenAPI model classes
@@ -127,11 +131,19 @@ type
   end;
 
   /// <summary>
-  ///   Value-owned Map. On Delphi 12 and later (RTL 36+) it keeps the insertion order, so a
-  ///   document is written with its paths, schemas, responses... in the order they were read
-  ///   or added. On older versions the order is the dictionary's (hash) order
+  ///   Map that keeps the insertion order, so a document is written with its keys in the order they were read or
+  ///   added. Doesn't own its values: for plain values (strings, arrays...). Still a TDictionary, so code written
+  ///   against TDictionary keeps working
   /// </summary>
-{$IF RTLVersion >= 36}
+  TOpenAPIMap<K, V> = class(TOrderedDictionary<K, V>)
+  public
+    destructor Destroy; override;
+  end;
+
+  /// <summary>
+  ///   Value-owned map that keeps the insertion order, so a document is written with its paths, schemas,
+  ///   responses... in the order they were read or added
+  /// </summary>
   TOpenAPIOwnedMap<K, V> = class(TOrderedDictionary<K, V>)
   protected
     procedure ValueNotify(const Value: V; Action: TCollectionNotification); override;
@@ -139,12 +151,6 @@ type
     constructor Create;
     destructor Destroy; override;
   end;
-{$ELSE}
-  TOpenAPIOwnedMap<K, V> = class(TObjectDictionary<K, V>)
-  public
-    constructor Create;
-  end;
-{$ENDIF}
 
   /// <summary>
   ///   Base class for the OpenAPI Maps
@@ -313,9 +319,17 @@ begin
   Result := Count = 0;
 end;
 
+{ TOpenAPIMap<K, V> }
+
+destructor TOpenAPIMap<K, V>.Destroy;
+begin
+  // See TOpenAPIOwnedMap.Destroy
+  Clear;
+  inherited;
+end;
+
 { TOpenAPIOwnedMap<K, V> }
 
-{$IF RTLVersion >= 36}
 constructor TOpenAPIOwnedMap<K, V>.Create;
 begin
   inherited Create;
@@ -336,12 +350,6 @@ begin
   if Action = cnRemoved then
     PObject(@Value)^.Free;
 end;
-{$ELSE}
-constructor TOpenAPIOwnedMap<K, V>.Create;
-begin
-  inherited Create([doOwnsValues]);
-end;
-{$ENDIF}
 
 { TOpenAPIModelMap<T> }
 

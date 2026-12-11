@@ -465,7 +465,14 @@ var
 begin
   Result := nil;
   LValue := AValue.AsType<NullDouble>;
-  if LValue.HasValue then
+  if not LValue.HasValue then
+    Exit;
+
+  // A whole number is written as one ("maximum": 10, not 10.0), as documents usually have it. Up to 2^53, where a
+  // Double still holds every integer exactly
+  if (Frac(LValue.Value) = 0) and (Abs(LValue.Value) <= 9007199254740992.0) then
+    Result := TJSONNumber.Create(Trunc(LValue.Value))
+  else
     Result := TJSONNumber.Create(LValue.Value);
 end;
 
