@@ -913,17 +913,24 @@ type
     FScopes: TOpenAPIMap<string, string>;
   public
     constructor Create;
+
+    /// <summary>
+    ///   True when nothing is set: the flow isn't written (see TOpenAPIOAuthFlows)
+    /// </summary>
+    function IsEmpty: Boolean;
   public
     /// <summary>
     /// REQUIRED. The authorization Url to be used for this flow.
     /// Applies to implicit and authorizationCode OAuthFlow.
     /// </summary>
+    [NeonInclude(IncludeIf.NotEmpty)]
     property AuthorizationUrl: string read FAuthorizationUrl write FAuthorizationUrl;
 
     /// <summary>
     /// REQUIRED. The token Url to be used for this flow.
     /// Applies to password, clientCredentials, and authorizationCode OAuthFlow.
     /// </summary>
+    [NeonInclude(IncludeIf.NotEmpty)]
     property TokenUrl: string read FTokenUrl write FTokenUrl;
 
     /// <summary>
@@ -932,9 +939,8 @@ type
     property RefreshUrl: NullString read FRefreshUrl write FRefreshUrl;
 
     /// <summary>
-    /// REQUIRED. A map between the scope name and a short description for it.
+    /// REQUIRED. A map between the scope name and a short description for it. Written even when empty, as {}
     /// </summary>
-    [NeonInclude(IncludeIf.NotEmpty)]
     property Scopes: TOpenAPIMap<string, string> read FScopes write FScopes;
   end;
 
@@ -946,29 +952,35 @@ type
     FAuthorizationCode: TOpenAPIOAuthFlow;
   public
     constructor Create;
+
+    /// <summary>
+    ///   Neon's include function: a flow is written only when something in it is set. The four flows always exist,
+    ///   so they can be filled in place
+    /// </summary>
+    function ShouldInclude(const AContext: TNeonIgnoreIfContext): Boolean;
   public
     /// <summary>
     /// Configuration for the OAuth Implicit flow
     /// </summary>
-    [NeonInclude(IncludeIf.NotEmpty)]
+    [NeonInclude(IncludeIf.CustomFunction)]
     property Implicit: TOpenAPIOAuthFlow read FImplicit write FImplicit;
 
     /// <summary>
     /// Configuration for the OAuth Resource Owner Password flow.
     /// </summary>
-    [NeonInclude(IncludeIf.NotEmpty)]
+    [NeonInclude(IncludeIf.CustomFunction)]
     property Password: TOpenAPIOAuthFlow read FPassword write FPassword;
 
     /// <summary>
     /// Configuration for the OAuth Client Credentials flow.
     /// </summary>
-    [NeonInclude(IncludeIf.NotEmpty)]
+    [NeonInclude(IncludeIf.CustomFunction)]
     property ClientCredentials: TOpenAPIOAuthFlow read FClientCredentials write FClientCredentials;
 
     /// <summary>
     /// Configuration for the OAuth Authorization Code flow.
     /// </summary>
-    [NeonInclude(IncludeIf.NotEmpty)]
+    [NeonInclude(IncludeIf.CustomFunction)]
     property AuthorizationCode: TOpenAPIOAuthFlow read FAuthorizationCode write FAuthorizationCode;
 
     /// <summary>
@@ -1286,7 +1298,13 @@ type
     function AddSecurityApiKey(const AKeyName, ADescription, AHeaderName: string; ALocation: TAPIKeyLocation): TOpenAPISecurityScheme;
     function AddSecurityOpenID(const AKeyName, ADescription, AURL: string): TOpenAPISecurityScheme;
     function AddSecurityMutualTLS(const AKeyName, ADescription: string): TOpenAPISecurityScheme;
-    function AddSecurityOAuth2(const AKeyName, ADescription: string; AFlow: TOpenAPIOAuthFlows): TOpenAPISecurityScheme;
+    function AddSecurityOAuth2(const AKeyName, ADescription: string; AFlow: TOpenAPIOAuthFlows): TOpenAPISecurityScheme; overload;
+
+    /// <summary>
+    ///   Adds an OAuth2 security scheme: fill its flows in place (Result.Flows.AuthorizationCode...). Only the flows
+    ///   that are set are written
+    /// </summary>
+    function AddSecurityOAuth2(const AKeyName, ADescription: string): TOpenAPISecurityScheme; overload;
   public
     /// <summary>
     /// An object to hold reusable <see cref="TOpenApiSchema"/> Objects.
@@ -1561,6 +1579,9 @@ type
 
 implementation
 
+uses
+  System.JSON;
+
 { TOpenAPIServer }
 
 constructor TOpenAPIServer.Create;
@@ -1671,6 +1692,11 @@ begin
   Result.BearerFormat := ABearerFormat;
 end;
 
+function TOpenAPIComponents.AddSecurityOAuth2(const AKeyName, ADescription: string): TOpenAPISecurityScheme;
+begin
+  Result := AddSecurityScheme(AKeyName, ADescription, TSecurityScheme.OAuth2);
+end;
+
 function TOpenAPIComponents.AddSecurityOAuth2(const AKeyName,
   ADescription: string; AFlow: TOpenAPIOAuthFlows): TOpenAPISecurityScheme;
 begin
@@ -1699,7 +1725,8 @@ begin
     FSecuritySchemes.Add(AName, Result);
   end;
   Result.Type_ := AType;
-  Result.Description := ADescription;
+  if not ADescription.IsEmpty then
+    Result.Description := ADescription;
 end;
 
 constructor TOpenAPIComponents.Create;
@@ -2197,6 +2224,12 @@ begin
   FScopes := CreateSubObject<TOpenAPIMap<string, string>>;
 end;
 
+function TOpenAPIOAuthFlow.IsEmpty: Boolean;
+begin
+  Result := FAuthorizationUrl.IsEmpty and FTokenUrl.IsEmpty and FRefreshUrl.IsNull and (FScopes.Count = 0) and
+    (Extensions.Values.Count = 0);
+end;
+
 { TOpenAPIOAuthFlows }
 
 constructor TOpenAPIOAuthFlows.Create;
@@ -2207,6 +2240,24 @@ begin
   FPassword := CreateSubObject<TOpenAPIOAuthFlow>;
   FClientCredentials := CreateSubObject<TOpenAPIOAuthFlow>;
   FAuthorizationCode := CreateSubObject<TOpenAPIOAuthFlow>;
+end;
+
+function TOpenAPIOAuthFlows.ShouldInclude(const AContext: TNeonIgnoreIfContext): Boolean;
+var
+  LFlow: TOpenAPIOAuthFlow;
+begin
+  if SameText(AContext.MemberName, 'Implicit') then
+    LFlow := FImplicit
+  else if SameText(AContext.MemberName, 'Password') then
+    LFlow := FPassword
+  else if SameText(AContext.MemberName, 'ClientCredentials') then
+    LFlow := FClientCredentials
+  else if SameText(AContext.MemberName, 'AuthorizationCode') then
+    LFlow := FAuthorizationCode
+  else
+    Exit(True);
+
+  Result := Assigned(LFlow) and not LFlow.IsEmpty;
 end;
 
 { TOpenAPISecurityScheme }
