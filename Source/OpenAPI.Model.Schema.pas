@@ -667,7 +667,7 @@ begin
     FBooleanSchema.IsNull and not Assigned(FAdditionalProperties) and
     FConst_.IsEmpty and FDefault_.IsEmpty and FEnum.IsEmpty and FExamples.IsEmpty and
     (FDiscriminator.Mapping.Count = 0) and FDiscriminator.PropertyName.IsNull and not Assigned(FExternalDocs) and
-    not Assigned(FXml) and (FAdditionalKeywords.Count = 0);
+    not Assigned(FXml) and (FAdditionalKeywords.Count = 0) and (Extensions.Values.Count = 0);
 end;
 
 procedure TOpenAPISchema.SetJSONObject(AJSON: TJSONObject; AOwned: Boolean);

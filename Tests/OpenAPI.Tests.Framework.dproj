@@ -147,6 +147,7 @@
         <DCCReference Include="Source\OpenAPI.Tests.CallbacksLinks.pas"/>
         <DCCReference Include="Source\OpenAPI.Tests.Upgrade.pas"/>
         <DCCReference Include="Source\OpenAPI.Tests.DocumentIO.pas"/>
+        <DCCReference Include="Source\OpenAPI.Tests.SchemaIsEmpty.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

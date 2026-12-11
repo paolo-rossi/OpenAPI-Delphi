@@ -40,7 +40,8 @@ uses
   OpenAPI.Tests.SchemaKeywords in 'Source\OpenAPI.Tests.SchemaKeywords.pas',
   OpenAPI.Tests.CallbacksLinks in 'Source\OpenAPI.Tests.CallbacksLinks.pas',
   OpenAPI.Tests.Upgrade in 'Source\OpenAPI.Tests.Upgrade.pas',
-  OpenAPI.Tests.DocumentIO in 'Source\OpenAPI.Tests.DocumentIO.pas';
+  OpenAPI.Tests.DocumentIO in 'Source\OpenAPI.Tests.DocumentIO.pas',
+  OpenAPI.Tests.SchemaIsEmpty in 'Source\OpenAPI.Tests.SchemaIsEmpty.pas';
 
 var
   runner : ITestRunner;
