@@ -142,6 +142,10 @@
         <DCCReference Include="Source\OpenAPI.Tests.Security.pas"/>
         <DCCReference Include="Source\OpenAPI.Tests.Maps.pas"/>
         <DCCReference Include="Source\OpenAPI.Tests.Xml.pas"/>
+        <DCCReference Include="Source\OpenAPI.Tests.BooleanSchema.pas"/>
+        <DCCReference Include="Source\OpenAPI.Tests.SchemaKeywords.pas"/>
+        <DCCReference Include="Source\OpenAPI.Tests.CallbacksLinks.pas"/>
+        <DCCReference Include="Source\OpenAPI.Tests.Upgrade.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

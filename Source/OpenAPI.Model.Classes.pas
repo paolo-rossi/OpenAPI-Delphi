@@ -26,7 +26,6 @@ uses
   OpenAPI.Model.Base,
   OpenAPI.Model.Any,
   OpenAPI.Model.Schema,
-  OpenAPI.Model.Expressions,
   OpenAPI.Model.Reference;
 
 type
@@ -755,12 +754,24 @@ type
   private
     FOperationId: NullString;
     FOperationRef: NullString;
-    FRequestBody: TRuntimeExpression;
-    FParameters: TRuntimeExpressionMap;
+    FRequestBody: TOpenAPIAny;
+    FParameters: TOpenAPIAnyMap;
     FDescription: NullString;
     FServer: TOpenAPIServer;
   public
     constructor Create;
+    destructor Destroy; override;
+  public
+    /// <summary>
+    ///   Adds a parameter to pass to the target operation, or returns the existing one with that name. Set its value
+    ///   with ValueFrom (e.g. a runtime expression such as '$response.body#/id', or a constant) or SetJSONValue
+    /// </summary>
+    function AddParameter(const AName: string): TOpenAPIAny;
+
+    /// <summary>
+    ///   Sets the server the target operation is called on, creating it if needed
+    /// </summary>
+    function SetServer(const AURL, ADescription: string): TOpenAPIServer;
   public
     /// <summary>
     /// A relative or absolute reference to an OAS operation.
@@ -775,16 +786,19 @@ type
     property OperationId: NullString read FOperationId write FOperationId;
 
     /// <summary>
-    /// A map representing parameters to pass to an operation as specified with operationId or identified via operationRef.
+    ///   A map representing parameters to pass to an operation as specified with operationId or identified via
+    ///   operationRef. Each value is any JSON value: a runtime expression string (e.g. '$response.body#/id', kept as
+    ///   written: OpenAPI.Model.Expressions can parse it) or a constant
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property Parameters: TRuntimeExpressionMap read FParameters write FParameters;
+    property Parameters: TOpenAPIAnyMap read FParameters write FParameters;
 
     /// <summary>
-    /// A literal value or {expression} to use as a request body when calling the target operation.
+    ///   A literal value (any JSON value) or a runtime expression string to use as the request body when calling the
+    ///   target operation. Omitted when not set
     /// </summary>
     [NeonInclude(IncludeIf.NotEmpty)]
-    property RequestBody: TRuntimeExpression read FRequestBody write FRequestBody;
+    property RequestBody: TOpenAPIAny read FRequestBody write FRequestBody;
 
     /// <summary>
     /// A description of the link.
@@ -792,8 +806,12 @@ type
     property Description: NullString read FDescription write FDescription;
 
     /// <summary>
-    /// A server object to be used by the target operation.
+    ///   A server object to be used by the target operation.
     /// </summary>
+    /// <remarks>
+    ///   This is an optional object. It's not created by the class: use SetServer
+    /// </remarks>
+    [NeonAutoCreate, NeonInclude(IncludeIf.NotEmpty)]
     property Server: TOpenAPIServer read FServer write FServer;
   end;
 
@@ -847,16 +865,27 @@ type
   TOpenAPIPathItem = class;
   TOpenAPIPathMap = class;
 
+  /// <summary>
+  ///   Callback Object: a map from a runtime expression (e.g. '{$request.body#/callbackUrl}'), evaluated at runtime to
+  ///   the callback URL, to the Path Item that describes the request the API sends there. In JSON the expressions are
+  ///   the object's own keys, next to any "x-" extension: TOpenAPICallbackSerializer reads and writes that shape
+  /// </summary>
   TOpenAPICallback = class(TOpenAPIModelReference)
   private
-    FPathItems: TObjectDictionary<TRuntimeExpression, TOpenAPIPathItem>;
+    FPathItems: TOpenAPIModelMap<TOpenAPIPathItem>;
   public
     constructor Create;
   public
     /// <summary>
-    /// A Path Item Object used to define a callback request and expected responses.
+    ///   Adds the Path Item for a runtime expression, or returns the existing one
     /// </summary>
-    property PathItems: TObjectDictionary<TRuntimeExpression, TOpenAPIPathItem> read FPathItems write FPathItems;
+    function AddPathItem(const AExpression: string): TOpenAPIPathItem;
+
+    /// <summary>
+    ///   The Path Items, keyed by runtime expression (kept as written: OpenAPI.Model.Expressions can parse it)
+    /// </summary>
+    [NeonIgnore]
+    property PathItems: TOpenAPIModelMap<TOpenAPIPathItem> read FPathItems;
   end;
 
   TOpenAPICallbackMap = class(TOpenAPIModelMap<TOpenAPICallback>);
@@ -1044,6 +1073,11 @@ type
     function AddResponse(ACode: Integer): TOpenAPIResponse; overload;
     function AddResponse(const AName: string): TOpenAPIResponse; overload;
     function AddParameter(const AName, ALocation: string): TOpenAPIParameter;
+
+    /// <summary>
+    ///   Adds a callback (fill it with AddPathItem), or returns the existing one with that name
+    /// </summary>
+    function AddCallback(const AName: string): TOpenAPICallback;
     procedure SetExternalDocs(const AURL, ADescription: string);
 
     function SetRequestBody(const ADescription: string): TOpenAPIRequestBody;
@@ -1222,6 +1256,11 @@ type
     function AddResponse(const AKeyName, ADescription: string): TOpenAPIResponse;
     function AddParameter(const AKeyName, AName, ALocation: string): TOpenAPIparameter;
     function AddPathItem(const AKeyName: string): TOpenAPIPathItem;
+
+    /// <summary>
+    ///   Adds a reusable callback (fill it with AddPathItem), or returns the existing one with that name
+    /// </summary>
+    function AddCallback(const AKeyName: string): TOpenAPICallback;
 
     function AddSecurityHttp(const AKeyName, ADescription, AScheme, ABearerFormat: string): TOpenAPISecurityScheme;
     function AddSecurityApiKey(const AKeyName, ADescription, AHeaderName: string; ALocation: TAPIKeyLocation): TOpenAPISecurityScheme;
@@ -1652,6 +1691,15 @@ begin
   FPathItems := CreateSubObject<TOpenAPIPathMap>;
 end;
 
+function TOpenAPIComponents.AddCallback(const AKeyName: string): TOpenAPICallback;
+begin
+  if not FCallbacks.TryGetValue(AKeyName, Result) then
+  begin
+    Result := TOpenAPICallback.Create;
+    FCallbacks.Add(AKeyName, Result);
+  end;
+end;
+
 function TOpenAPIComponents.AddPathItem(const AKeyName: string): TOpenAPIPathItem;
 begin
   if not FPathItems.TryGetValue(AKeyName, Result) then
@@ -1674,9 +1722,34 @@ constructor TOpenAPILink.Create;
 begin
   inherited Create;
 
-  //FRequestBody := CreateSubObject<TRuntimeExpression>;
-  FParameters := CreateSubObject<TRuntimeExpressionMap>;
-  FServer := CreateSubObject<TOpenAPIServer>;
+  FRequestBody := CreateSubObject<TOpenAPIAny>;
+  FParameters := CreateSubObject<TOpenAPIAnyMap>;
+end;
+
+destructor TOpenAPILink.Destroy;
+begin
+  // Created lazily (by SetServer or by Neon), so not a sub-object
+  FServer.Free;
+  inherited;
+end;
+
+function TOpenAPILink.AddParameter(const AName: string): TOpenAPIAny;
+begin
+  if not FParameters.TryGetValue(AName, Result) then
+  begin
+    Result := TOpenAPIAny.Create;
+    FParameters.Add(AName, Result);
+  end;
+end;
+
+function TOpenAPILink.SetServer(const AURL, ADescription: string): TOpenAPIServer;
+begin
+  if not Assigned(FServer) then
+    FServer := TOpenAPIServer.Create;
+  FServer.Url := AURL;
+  if not ADescription.IsEmpty then
+    FServer.Description := ADescription;
+  Result := FServer;
 end;
 
 { TOpenAPIDocument }
@@ -1842,6 +1915,15 @@ begin
 end;
 
 { TOpenAPIOperation }
+
+function TOpenAPIOperation.AddCallback(const AName: string): TOpenAPICallback;
+begin
+  if not FCallbacks.TryGetValue(AName, Result) then
+  begin
+    Result := TOpenAPICallback.Create;
+    FCallbacks.Add(AName, Result);
+  end;
+end;
 
 function TOpenAPIOperation.AddParameter(const AName, ALocation: string): TOpenAPIParameter;
 begin
@@ -2025,6 +2107,17 @@ end;
 constructor TOpenAPICallback.Create;
 begin
   inherited Create;
+
+  FPathItems := CreateSubObject<TOpenAPIModelMap<TOpenAPIPathItem>>;
+end;
+
+function TOpenAPICallback.AddPathItem(const AExpression: string): TOpenAPIPathItem;
+begin
+  if not FPathItems.TryGetValue(AExpression, Result) then
+  begin
+    Result := TOpenAPIPathItem.Create;
+    FPathItems.Add(AExpression, Result);
+  end;
 end;
 
 { TOpenAPIOAuthFlow }

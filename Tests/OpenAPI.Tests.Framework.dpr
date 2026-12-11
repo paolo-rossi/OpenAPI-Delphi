@@ -35,7 +35,11 @@ uses
   OpenAPI.Tests.Any in 'Source\OpenAPI.Tests.Any.pas',
   OpenAPI.Tests.Security in 'Source\OpenAPI.Tests.Security.pas',
   OpenAPI.Tests.Maps in 'Source\OpenAPI.Tests.Maps.pas',
-  OpenAPI.Tests.Xml in 'Source\OpenAPI.Tests.Xml.pas';
+  OpenAPI.Tests.Xml in 'Source\OpenAPI.Tests.Xml.pas',
+  OpenAPI.Tests.BooleanSchema in 'Source\OpenAPI.Tests.BooleanSchema.pas',
+  OpenAPI.Tests.SchemaKeywords in 'Source\OpenAPI.Tests.SchemaKeywords.pas',
+  OpenAPI.Tests.CallbacksLinks in 'Source\OpenAPI.Tests.CallbacksLinks.pas',
+  OpenAPI.Tests.Upgrade in 'Source\OpenAPI.Tests.Upgrade.pas';
 
 var
   runner : ITestRunner;

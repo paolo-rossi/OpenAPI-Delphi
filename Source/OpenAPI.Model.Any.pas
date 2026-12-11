@@ -208,6 +208,11 @@ type
     property JSONValue: TJSONValue read FJSONValue;
   end;
 
+  /// <summary>
+  ///   Map of any values (e.g. a Link Object's "parameters"). Owns the values
+  /// </summary>
+  TOpenAPIAnyMap = class(TOpenAPIModelMap<TOpenAPIAny>);
+
   TOpenAPIAnyValue = TValue;
   TOpenAPIAnyValues = TOpenAPIList<TOpenAPIAnyValue>;
 

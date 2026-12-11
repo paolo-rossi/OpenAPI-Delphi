@@ -100,7 +100,7 @@ type
     procedure TestExampleObjectValueAndMediaTypeExample;
 
     [Test]
-    procedure TestSchemaExampleIsNotSupported;
+    procedure TestSchemaExampleIsKeptAsAdditionalKeyword;
 
     [Test]
     procedure TestParameterExamplesMap;
@@ -351,12 +351,13 @@ begin
   end;
 end;
 
-procedure TTestOpenAPIAny.TestSchemaExampleIsNotSupported;
+procedure TTestOpenAPIAny.TestSchemaExampleIsKeptAsAdditionalKeyword;
 begin
-  // The Schema Object's "example" is deprecated (OAS 3.1 and 3.2) in favor of "examples":
-  // the model doesn't have it, so it's ignored on read without errors
-  Assert.AreEqual('<missing>', RoundTripMember('example', '"x"'));
-  Assert.IsTrue(FSchema.IsEmpty);
+  // The Schema Object's "example" is deprecated (OAS 3.1 and 3.2) in favor of "examples", but still valid: the model
+  // has no property for it, so it's kept in AdditionalKeywords and written back unchanged
+  Assert.AreEqual('{"a":1}', RoundTripMember('example', '{"a":1}'));
+  Assert.IsNotNull(FSchema.AdditionalKeywords.GetValue('example'));
+  Assert.IsFalse(FSchema.IsEmpty);
 end;
 
 procedure TTestOpenAPIAny.TestParameterExamplesMap;

@@ -188,7 +188,7 @@ type
     FPropertyNames: TOpenAPISchema;
     FMaxProperties: NullInteger;
     FMinProperties: NullInteger;
-    FAdditionalPropertiesAllowed: NullBoolean;
+    FBooleanSchema: NullBoolean;
     FAdditionalProperties: TOpenAPISchema;
     FTypes: TArray<string>;
     FConst_: TOpenAPIAny;
@@ -198,8 +198,11 @@ type
     FDiscriminator: TOpenAPIDiscriminator;
     FExternalDocs: TOpenAPISchemaExternalDoc;
     FXml: TOpenAPIXML;
+    FAdditionalKeywords: TJSONObject;
 
     function GetNeonConfig: INeonConfiguration;
+    function GetAdditionalPropertiesAllowed: NullBoolean;
+    procedure SetAdditionalPropertiesAllowed(const AValue: NullBoolean);
   public
     constructor Create;
     destructor Destroy; override;
@@ -238,6 +241,24 @@ type
     /// </summary>
     [NeonIgnore]
     property Explicit: Boolean read FExplicit write FExplicit;
+
+    /// <summary>
+    ///   The keywords this class doesn't model (e.g. $defs, $id, $schema, $anchor, if/then/else, dependentSchemas,
+    ///   unevaluatedProperties, deprecated, contentMediaType), kept as JSON so that a document is written back without
+    ///   losing them. Filled when the schema is read from JSON. Written after the modeled keywords; a keyword the class
+    ///   models is written from its property, not from here. Keywords starting with "x-" belong to Extensions instead.
+    ///   Owned by the schema
+    /// </summary>
+    [NeonIgnore]
+    property AdditionalKeywords: TJSONObject read FAdditionalKeywords;
+
+    /// <summary>
+    ///   JSON Schema 2020-12 boolean schema: true accepts any value, false accepts none. When set, the schema is written
+    ///   as the plain JSON true or false, wherever it appears (additionalProperties, items, not, a property...), and its
+    ///   keywords are ignored. Set when a boolean is read from JSON in a schema position
+    /// </summary>
+    [NeonIgnore]
+    property BooleanSchema: NullBoolean read FBooleanSchema write FBooleanSchema;
   public
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
@@ -463,9 +484,13 @@ type
     property MinProperties: NullInteger read FMinProperties write FMinProperties;
 
     /// <summary>
-    /// Indicates if the schema can contain properties other than those defined by the properties map.
+    ///   Indicates if the schema can contain properties other than those defined by the properties map: a shortcut for
+    ///   "additionalProperties" as a boolean schema. Reading it gives AdditionalProperties.BooleanSchema (null when
+    ///   AdditionalProperties is not set or is a full schema). Setting true or false makes AdditionalProperties that
+    ///   boolean schema, replacing any schema there; setting null removes a boolean AdditionalProperties
     /// </summary>
-    property AdditionalPropertiesAllowed: NullBoolean read FAdditionalPropertiesAllowed write FAdditionalPropertiesAllowed;
+    [NeonIgnore]
+    property AdditionalPropertiesAllowed: NullBoolean read GetAdditionalPropertiesAllowed write SetAdditionalPropertiesAllowed;
 
     /// <summary>
     /// Follow JSON Schema definition: https://tools.ietf.org/html/draft-fge-json-schema-validation-00
@@ -576,6 +601,7 @@ begin
   FConst_ := CreateSubObject<TOpenAPIAny>;
   FEnum := CreateSubObject<TOpenAPIEnum>;
   FExamples := CreateSubObject<TOpenAPIEnum>;
+  FAdditionalKeywords := CreateSubObject<TJSONObject>;
   //FExternalDocs := CreateSubObject<TOpenAPISchemaExternalDoc>;
 end;
 
@@ -594,6 +620,29 @@ begin
     FJSONObject.Free;
 
   inherited;
+end;
+
+function TOpenAPISchema.GetAdditionalPropertiesAllowed: NullBoolean;
+begin
+  if Assigned(FAdditionalProperties) then
+    Result := FAdditionalProperties.BooleanSchema
+  else
+    Result := nil;
+end;
+
+procedure TOpenAPISchema.SetAdditionalPropertiesAllowed(const AValue: NullBoolean);
+begin
+  if AValue.IsNull then
+  begin
+    // Only a boolean is removed: a full schema in AdditionalProperties isn't this property's value
+    if Assigned(FAdditionalProperties) and FAdditionalProperties.BooleanSchema.HasValue then
+      FreeAndNil(FAdditionalProperties);
+    Exit;
+  end;
+
+  FAdditionalProperties.Free;
+  FAdditionalProperties := TOpenAPISchema.Create;
+  FAdditionalProperties.BooleanSchema := AValue;
 end;
 
 function TOpenAPISchema.GetNeonConfig: INeonConfiguration;
@@ -615,10 +664,10 @@ begin
     FPrefixItems.IsEmpty and not Assigned(FContains) and FMinContains.IsNull and FMaxContains.IsNull and
     FProperties.IsEmpty and FPatternProperties.IsEmpty and not Assigned(FPropertyNames) and
     FMaxProperties.IsNull and FMinProperties.IsNull and
-    FAdditionalPropertiesAllowed.IsNull and not Assigned(FAdditionalProperties) and
+    FBooleanSchema.IsNull and not Assigned(FAdditionalProperties) and
     FConst_.IsEmpty and FDefault_.IsEmpty and FEnum.IsEmpty and FExamples.IsEmpty and
     (FDiscriminator.Mapping.Count = 0) and FDiscriminator.PropertyName.IsNull and not Assigned(FExternalDocs) and
-    not Assigned(FXml);
+    not Assigned(FXml) and (FAdditionalKeywords.Count = 0);
 end;
 
 procedure TOpenAPISchema.SetJSONObject(AJSON: TJSONObject; AOwned: Boolean);

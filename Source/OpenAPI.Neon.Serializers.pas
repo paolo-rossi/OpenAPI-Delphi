@@ -20,6 +20,7 @@ uses
   Neon.Core.Nullables,
   Neon.Core.Serializers.RTL,
 
+  OpenAPI.Core.Upgrade,
   OpenAPI.Model.Any,
   OpenAPI.Model.Base,
   OpenAPI.Model.Classes,
@@ -141,6 +142,33 @@ type
     function Deserialize(AValue: TJSONValue; const AData: TValue; ANeonObject: TNeonRttiObject; AContext: IDeserializerContext): TValue; override;
   end;
 
+  /// <summary>
+  ///   Serializer for the Callback Object: its runtime expressions are the JSON object's own keys, each with a Path
+  ///   Item, next to any "x-" extension. A referenced callback is written as {"$ref": "..."} with the reference's
+  ///   summary and description, like the other referenceable objects
+  /// </summary>
+  TOpenAPICallbackSerializer = class(TCustomSerializer)
+  protected
+    class function GetTargetInfo: PTypeInfo; override;
+    class function CanHandle(AType: PTypeInfo): Boolean; override;
+  public
+    function Serialize(const AValue: TValue; ANeonObject: TNeonRttiObject; AContext: ISerializerContext): TJSONValue; override;
+    function Deserialize(AValue: TJSONValue; const AData: TValue; ANeonObject: TNeonRttiObject; AContext: IDeserializerContext): TValue; override;
+  end;
+
+  /// <summary>
+  ///   Serializer for the document: an OpenAPI 3.0 document is upgraded to 3.1 (see TOpenAPIUpgrader) before it's
+  ///   read, so that the 3.1 model gets 3.1 JSON. The caller's JSON isn't changed: a copy is upgraded
+  /// </summary>
+  TOpenAPIDocumentSerializer = class(TCustomSerializer)
+  protected
+    class function GetTargetInfo: PTypeInfo; override;
+    class function CanHandle(AType: PTypeInfo): Boolean; override;
+  public
+    function Serialize(const AValue: TValue; ANeonObject: TNeonRttiObject; AContext: ISerializerContext): TJSONValue; override;
+    function Deserialize(AValue: TJSONValue; const AData: TValue; ANeonObject: TNeonRttiObject; AContext: IDeserializerContext): TValue; override;
+  end;
+
   TOpenAPIExtensionsSerializer = class(TCustomSerializer)
   protected
     class function GetTargetInfo: PTypeInfo; override;
@@ -165,7 +193,66 @@ type
 implementation
 
 uses
+  System.Generics.Collections,
   Neon.Core.Utils;
+
+var
+  /// <summary>
+  ///   The JSON names of the keywords TOpenAPISchema models, built once from its RTTI (see BuildSchemaKeywords)
+  /// </summary>
+  GSchemaKeywords: TDictionary<string, Boolean>;
+
+/// <summary>
+///   Collects the JSON names of TOpenAPISchema's members as the generic member reader sees them: the [NeonProperty]
+///   name, otherwise the property name in camelCase (the member case of TOpenAPISerializer.GetNeonConfig). [NeonIgnore]
+///   members are skipped, except "type", which TOpenAPISchemaSerializer reads and writes itself. Built from the class
+///   so that a property added to the schema is never mistaken for an unmodeled keyword
+/// </summary>
+function BuildSchemaKeywords: TDictionary<string, Boolean>;
+var
+  LProp: TRttiProperty;
+  LAttr: TCustomAttribute;
+  LName: string;
+  LIgnored: Boolean;
+begin
+  Result := TDictionary<string, Boolean>.Create;
+  Result.AddOrSetValue('type', True);
+
+  for LProp in TRttiUtils.Context.GetType(TOpenAPISchema).GetProperties do
+  begin
+    if LProp.Visibility < mvPublic then
+      Continue;
+
+    LIgnored := False;
+    LName := TCaseAlgorithm.PascalToCamel(LProp.Name);
+    for LAttr in LProp.GetAttributes do
+    begin
+      // An unwrapped member (Extensions) has no key of its own: its "x-" keys are told apart by their prefix
+      if (LAttr is NeonIgnoreAttribute) or (LAttr is NeonUnwrappedAttribute) then
+        LIgnored := True
+      else if LAttr is NeonPropertyAttribute then
+        LName := NeonPropertyAttribute(LAttr).Value;
+    end;
+
+    if not LIgnored then
+      Result.AddOrSetValue(LName, True);
+  end;
+end;
+
+/// <summary>
+///   Logs (in the deserializer's error log) a JSON value of the wrong type for a member, which is then left unset
+/// </summary>
+procedure LogTypeMismatch(AContext: IDeserializerContext; ANeonObject: TNeonRttiObject; const AExpected: string;
+  AValue: TJSONValue);
+var
+  LMember: string;
+begin
+  if ANeonObject is TNeonRttiMember then
+    LMember := TNeonRttiMember(ANeonObject).Name
+  else
+    LMember := '?';
+  AContext.LogError(Format('Member [%s]: expected a JSON %s, got %s. Left unset', [LMember, AExpected, AValue.ToJSON]));
+end;
 
 { TNullableStringSerializer }
 
@@ -220,10 +307,15 @@ function TNullableBooleanSerializer.Deserialize(AValue: TJSONValue; const
 var
   LNullValue: NullBoolean;
 begin
-  if AValue is TJSONNull then
-    LNullValue := nil
+  if AValue is TJSONBool then
+    LNullValue := TJSONBool(AValue).AsBoolean
   else
-    LNullValue := (AValue as TJSONBool).AsBoolean;
+  begin
+    // JSON null, or the wrong type (e.g. a 3.0 boolean exclusiveMaximum in a 3.1 document): the value stays unset
+    LNullValue := nil;
+    if not (AValue is TJSONNull) then
+      LogTypeMismatch(AContext, ANeonObject, 'boolean', AValue);
+  end;
   Result := TValue.From<NullBoolean>(LNullValue);
 end;
 
@@ -258,10 +350,15 @@ function TNullableIntegerSerializer.Deserialize(AValue: TJSONValue; const
 var
   LNullValue: NullInteger;
 begin
-  if AValue is TJSONNull then
-    LNullValue := nil
+  if AValue is TJSONNumber then
+    LNullValue := TJSONNumber(AValue).AsInt
   else
-    LNullValue := (AValue as TJSONNumber).AsInt;
+  begin
+    // JSON null, or the wrong type (e.g. a 3.0 boolean exclusiveMaximum in a 3.1 document): the value stays unset
+    LNullValue := nil;
+    if not (AValue is TJSONNull) then
+      LogTypeMismatch(AContext, ANeonObject, 'number', AValue);
+  end;
   Result := TValue.From<NullInteger>(LNullValue);
 end;
 
@@ -296,10 +393,15 @@ function TNullableInt64Serializer.Deserialize(AValue: TJSONValue; const AData: T
 var
   LNullValue: NullInt64;
 begin
-  if AValue is TJSONNull then
-    LNullValue := nil
+  if AValue is TJSONNumber then
+    LNullValue := TJSONNumber(AValue).AsInt64
   else
-    LNullValue := (AValue as TJSONNumber).AsInt64;
+  begin
+    // JSON null, or the wrong type (e.g. a 3.0 boolean exclusiveMaximum in a 3.1 document): the value stays unset
+    LNullValue := nil;
+    if not (AValue is TJSONNull) then
+      LogTypeMismatch(AContext, ANeonObject, 'number', AValue);
+  end;
   Result := TValue.From<NullInt64>(LNullValue);
 end;
 
@@ -334,10 +436,15 @@ function TNullableDoubleSerializer.Deserialize(AValue: TJSONValue; const AData: 
 var
   LNullValue: NullDouble;
 begin
-  if AValue is TJSONNull then
-    LNullValue := nil
+  if AValue is TJSONNumber then
+    LNullValue := TJSONNumber(AValue).AsDouble
   else
-    LNullValue := (AValue as TJSONNumber).AsDouble;
+  begin
+    // JSON null, or the wrong type (e.g. a 3.0 boolean exclusiveMaximum in a 3.1 document): the value stays unset
+    LNullValue := nil;
+    if not (AValue is TJSONNull) then
+      LogTypeMismatch(AContext, ANeonObject, 'number', AValue);
+  end;
   Result := TValue.From<NullDouble>(LNullValue);
 end;
 
@@ -420,6 +527,8 @@ begin
       .RegisterSerializer(TOpenAPISchemaSerializer)
       .RegisterSerializer(TOpenAPIAnySerializer)
       .RegisterSerializer(TOpenAPIPathItemSerializer)
+      .RegisterSerializer(TOpenAPICallbackSerializer)
+      .RegisterSerializer(TOpenAPIDocumentSerializer)
       .RegisterSerializer(TOpenAPIExtensionsSerializer)
   ;
 end;
@@ -562,16 +671,30 @@ var
   LTypeArray: TJSONArray;
   LTypes: TArray<string>;
   LIndex: Integer;
+  LPair: TJSONPair;
+  LKey: string;
 begin
   Result := AData;
 
-  // Only a JSON object can describe a schema: anything else (e.g. an explicit null) leaves it
-  // untouched. Neon calls this even with no target instance (see NeedsInstance), which happens for
-  // an explicit null on a nil member: there's nothing to read into in that case either
-  if not (AValue is TJSONObject) or (Result.AsObject = nil) then
+  // Neon calls this even with no target instance (see NeedsInstance), which happens for an explicit null on a nil
+  // member: there's nothing to read into in that case
+  if Result.AsObject = nil then
     Exit;
 
   LSchema := Result.AsObject as TOpenAPISchema;
+
+  // JSON Schema 2020-12 boolean schema (true accepts anything, false nothing), valid in any schema position
+  if AValue is TJSONBool then
+  begin
+    LSchema.BooleanSchema := TJSONBool(AValue).AsBoolean;
+    LSchema.Explicit := True;
+    Exit;
+  end;
+
+  // Otherwise only a JSON object can describe a schema: anything else (e.g. an explicit null) leaves it untouched
+  if not (AValue is TJSONObject) then
+    Exit;
+
   LJSONSchema := AValue as TJSONObject;
 
   // The schema is in the document, even if it's {}: keep it when writing it back
@@ -596,6 +719,16 @@ begin
       LTypes[LIndex] := LTypeArray.Items[LIndex].Value;
     LSchema.Types := LTypes;
   end;
+
+  // Keep the keywords the class doesn't model, so they're written back ("x-" ones went to Extensions)
+  for LPair in LJSONSchema do
+  begin
+    LKey := LPair.JsonString.Value;
+    if LKey.StartsWith('x-') or GSchemaKeywords.ContainsKey(LKey) then
+      Continue;
+    LSchema.AdditionalKeywords.RemovePair(LKey).Free;
+    LSchema.AdditionalKeywords.AddPair(LKey, LPair.JsonValue.Clone as TJSONValue);
+  end;
 end;
 
 class function TOpenAPISchemaSerializer.NeedsInstance: Boolean;
@@ -618,11 +751,17 @@ var
   LTypeArray: TJSONArray;
   LTypeName: string;
   LKeep: Boolean;
+  LPair: TJSONPair;
 begin
   LSchema := AValue.AsType<TOpenAPISchema>;
 
   if LSchema = nil then
     Exit(nil);
+
+  // A boolean schema is written as the plain true/false, its keywords ignored. Always written when set: unlike an
+  // empty schema it's never just a placeholder
+  if LSchema.BooleanSchema.HasValue then
+    Exit(TJSONBool.Create(LSchema.BooleanSchema.Value));
 
   // A schema that is a map value or a list item (components/schemas, properties, allOf, ...) is
   // always written: Neon would turn an omitted one into null, which is not a valid schema. Neon
@@ -659,6 +798,12 @@ begin
     end
     else if not LSchema.Type_.IsNull then
       (Result as TJSONObject).AddPair('type', LSchema.Type_.Value);
+
+    // The unmodeled keywords, after the modeled ones. A key already written (a modeled keyword set in code and also
+    // added here) keeps the modeled value
+    for LPair in LSchema.AdditionalKeywords do
+      if (Result as TJSONObject).GetValue(LPair.JsonString.Value) = nil then
+        (Result as TJSONObject).AddPair(LPair.Clone as TJSONPair);
   end;
 
   if not LKeep then
@@ -889,6 +1034,138 @@ begin
   Result := AContext.WriteDataMember(AValue, False);
 end;
 
+{ TOpenAPICallbackSerializer }
+
+class function TOpenAPICallbackSerializer.CanHandle(AType: PTypeInfo): Boolean;
+begin
+  Result := TypeInfoIs(AType);
+end;
+
+class function TOpenAPICallbackSerializer.GetTargetInfo: PTypeInfo;
+begin
+  Result := TOpenAPICallback.ClassInfo;
+end;
+
+function TOpenAPICallbackSerializer.Deserialize(AValue: TJSONValue; const AData: TValue;
+  ANeonObject: TNeonRttiObject; AContext: IDeserializerContext): TValue;
+var
+  LCallback: TOpenAPICallback;
+  LJSON: TJSONObject;
+  LPair: TJSONPair;
+  LKey: string;
+  LType: TRttiType;
+begin
+  Result := AData;
+
+  // Only a JSON object can describe a callback: anything else (e.g. an explicit null) leaves it untouched
+  if not (AValue is TJSONObject) or (AData.AsObject = nil) then
+    Exit;
+
+  LCallback := AData.AsObject as TOpenAPICallback;
+  LJSON := TJSONObject(AValue);
+
+  // A Reference Object: "$ref" with the reference's own summary and description
+  if LJSON.Values['$ref'] is TJSONString then
+  begin
+    LCallback.Reference.SetFullReference(LJSON.Values['$ref'].Value);
+    if LJSON.Values['summary'] is TJSONString then
+      LCallback.Reference.Summary := LJSON.Values['summary'].Value;
+    if LJSON.Values['description'] is TJSONString then
+      LCallback.Reference.Description := LJSON.Values['description'].Value;
+    Exit;
+  end;
+
+  LType := TRttiUtils.Context.GetType(TOpenAPIPathItem);
+  for LPair in LJSON do
+  begin
+    LKey := LPair.JsonString.Value;
+    if LKey.StartsWith('x-') then
+      LCallback.Extensions.Values.AddPair(LPair.Clone as TJSONPair)
+    else if LPair.JsonValue is TJSONObject then
+      // Through the path item serializer (operations, "$ref"...)
+      AContext.ReadDataMember(LPair.JsonValue, LType, LCallback.AddPathItem(LKey));
+  end;
+end;
+
+function TOpenAPICallbackSerializer.Serialize(const AValue: TValue; ANeonObject: TNeonRttiObject;
+  AContext: ISerializerContext): TJSONValue;
+var
+  LCallback: TOpenAPICallback;
+  LJSON: TJSONObject;
+  LItem: TPair<string, TOpenAPIPathItem>;
+  LPair: TJSONPair;
+begin
+  LCallback := AValue.AsType<TOpenAPICallback>;
+  if LCallback = nil then
+    Exit(nil);
+
+  LJSON := TJSONObject.Create;
+  Result := LJSON;
+
+  if LCallback.IsReference then
+  begin
+    LJSON.AddPair('$ref', AContext.WriteDataMember(LCallback.Reference, True));
+    if not LCallback.Reference.Summary.IsNull then
+      LJSON.AddPair('summary', LCallback.Reference.Summary.Value);
+    if not LCallback.Reference.Description.IsNull then
+      LJSON.AddPair('description', LCallback.Reference.Description.Value);
+    Exit;
+  end;
+
+  for LItem in LCallback.PathItems do
+    LJSON.AddPair(LItem.Key, AContext.WriteDataMember(LItem.Value, True));
+
+  for LPair in LCallback.Extensions.Values do
+    LJSON.AddPair(LPair.Clone as TJSONPair);
+end;
+
+{ TOpenAPIDocumentSerializer }
+
+class function TOpenAPIDocumentSerializer.CanHandle(AType: PTypeInfo): Boolean;
+begin
+  Result := TypeInfoIs(AType);
+end;
+
+class function TOpenAPIDocumentSerializer.GetTargetInfo: PTypeInfo;
+begin
+  Result := TOpenAPIDocument.ClassInfo;
+end;
+
+function TOpenAPIDocumentSerializer.Deserialize(AValue: TJSONValue; const AData: TValue;
+  ANeonObject: TNeonRttiObject; AContext: IDeserializerContext): TValue;
+var
+  LType: TRttiType;
+  LUpgraded: TJSONObject;
+begin
+  Result := AData;
+
+  // Only a JSON object can describe a document: anything else leaves it untouched
+  if not (AValue is TJSONObject) or (AData.AsObject = nil) then
+    Exit;
+
+  LType := TRttiUtils.Context.GetType(AData.AsObject.ClassType);
+
+  if not TOpenAPIUpgrader.IsVersion30(TJSONObject(AValue)) then
+  begin
+    AContext.ReadMembers(LType, AData.AsObject, TJSONObject(AValue));
+    Exit;
+  end;
+
+  LUpgraded := AValue.Clone as TJSONObject;
+  try
+    TOpenAPIUpgrader.Upgrade(LUpgraded);
+    AContext.ReadMembers(LType, AData.AsObject, LUpgraded);
+  finally
+    LUpgraded.Free;
+  end;
+end;
+
+function TOpenAPIDocumentSerializer.Serialize(const AValue: TValue; ANeonObject: TNeonRttiObject;
+  AContext: ISerializerContext): TJSONValue;
+begin
+  Result := AContext.WriteDataMember(AValue, False);
+end;
+
 { TOpenAPIExtensionsSerializer }
 
 class function TOpenAPIExtensionsSerializer.CanHandle(AType: PTypeInfo): Boolean;
@@ -953,11 +1230,19 @@ begin
   //OpenAPI Serializers
   ARegistry.RegisterSerializer(TOpenAPIAnySerializer);
   ARegistry.RegisterSerializer(TOpenAPIPathItemSerializer);
+  ARegistry.RegisterSerializer(TOpenAPICallbackSerializer);
+  ARegistry.RegisterSerializer(TOpenAPIDocumentSerializer);
   ARegistry.RegisterSerializer(TOpenAPIReferenceSerializer);
   ARegistry.RegisterSerializer(TOpenAPIModelReferenceSerializer);
   ARegistry.RegisterSerializer(TOpenAPISecurityRequirementsSerializer);
   ARegistry.RegisterSerializer(TOpenAPISchemaSerializer);
   ARegistry.RegisterSerializer(TOpenAPIExtensionsSerializer);
 end;
+
+initialization
+  GSchemaKeywords := BuildSchemaKeywords;
+
+finalization
+  GSchemaKeywords.Free;
 
 end.

@@ -14,6 +14,7 @@ uses
   Demo.Form.Main in 'Demo.Form.Main.pas' {frmMain},
   OpenAPI.Core.Interfaces in '..\..\Source\OpenAPI.Core.Interfaces.pas',
   OpenAPI.Core.Exceptions in '..\..\Source\OpenAPI.Core.Exceptions.pas',
+  OpenAPI.Core.Upgrade in '..\..\Source\OpenAPI.Core.Upgrade.pas',
   OpenAPI.Model.Any in '..\..\Source\OpenAPI.Model.Any.pas',
   OpenAPI.Model.Schema in '..\..\Source\OpenAPI.Model.Schema.pas',
   OpenAPI.Model.Classes in '..\..\Source\OpenAPI.Model.Classes.pas',

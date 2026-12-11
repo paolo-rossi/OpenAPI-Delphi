@@ -1,4 +1,4 @@
-# OpenAPI for Delphi - OpenAPI 3.0 for Delphi
+# OpenAPI for Delphi - OpenAPI 3.1 for Delphi
 
 <br />
 
@@ -8,17 +8,34 @@
 
 ## What is OpenAPI-Delphi
 
-**OpenAPI-Delphi** is an OpenAPI 3.0 library for [Delphi](https://www.embarcadero.com/products/delphi) that helps you to generate (and load) OpenAPI 3.0 documentation (in JSON) starting from plain Delphi classes. Delphi-OpenAPI uses the [Neon](https://github.com/paolo-rossi/delphi-neon) serialization library to transform the OpenAPI models from Delphi classes to JSON and to load a OpenAPI document into a Delphi (OpenAPI) object. Please take a look at the Demo to see OpenAPI-Delphi in action.
+**OpenAPI-Delphi** is an OpenAPI 3.1 library for [Delphi](https://www.embarcadero.com/products/delphi) that helps you to generate (and load) OpenAPI 3.1 documentation (in JSON) starting from plain Delphi classes. Delphi-OpenAPI uses the [Neon](https://github.com/paolo-rossi/delphi-neon) serialization library to transform the OpenAPI models from Delphi classes to JSON and to load a OpenAPI document into a Delphi (OpenAPI) object. Please take a look at the Demo to see OpenAPI-Delphi in action.
 
 ## General Features
 
 - OpenAPI document generation (JSON) from a Delphi (OpenAPI) object 
 - OpenAPI loading and parsing into a Delphi (OpenAPI) object (:star2: new in 2.0)
 - Use plain Delphi classes to set the OpenAPI specification sections & fields
-- Support for JSON Schema (the OpenAPI version)
+- Support for JSON Schema 2020-12, the Schema Object dialect of OpenAPI 3.1
 - Support for Schema field recursion (:star2: new in 2.0)
 - Full Support for enum of any type (:star2: new in 2.0)
 - Use 1-line code (using the [Neon](https://github.com/paolo-rossi/delphi-neon) library) to transform from and to JSON documents
+- Boolean schemas (`true`/`false`) in any schema position, e.g. `"additionalProperties": false`
+- Schema keywords the model doesn't cover (`$defs`, `$id`, `if`/`then`/`else`, `unevaluatedProperties`...) are kept when a document is loaded and written back when it's saved
+- Callbacks and Links, with their runtime expressions kept as written
+- OpenAPI 3.0 documents are upgraded to 3.1 when they're loaded (`nullable`, boolean `exclusiveMaximum`/`exclusiveMinimum`, schema `example`)
+
+## Breaking changes
+
+The latest changes break some code written for earlier versions, and change some of the JSON that is read and written:
+
+- `TOpenAPICallback.PathItems` is now a map from the runtime expression string to the Path Item. Build callbacks with `AddCallback` and `AddPathItem`
+- `TOpenAPILink.Parameters` and `TOpenAPILink.RequestBody` now hold any JSON value (`TOpenAPIAnyMap`, `TOpenAPIAny`). `TOpenAPILink.Server` is nil until set: use `SetServer`
+- `TOpenAPISchema.AdditionalPropertiesAllowed` is now a shortcut for a boolean `AdditionalProperties`. It's written as `"additionalProperties"`, no longer as the non-standard `"additionalPropertiesAllowed"`, and setting it replaces any schema in `AdditionalProperties`
+- Unknown schema keywords are now kept in `TOpenAPISchema.AdditionalKeywords` and written back, instead of being dropped
+- An OpenAPI 3.0 document is upgraded to 3.1 on load, so saving it writes a 3.1 document
+- A JSON value of the wrong type for a boolean or numeric member is logged to Neon's error log and left unset, instead of raising `EInvalidCast`
+
+See [Docs/Breaking-changes.md](Docs/Breaking-changes.md) for the details and before/after code.
 
 ## Delphi Compatibility
 This library has been tested with **Delphi 12 Athens**, **Delphi 11 Alexandria**, **Delphi 10.4 Sydney**, **Delphi 10.3 Rio**, **Delphi 10.2 Tokyo**.
